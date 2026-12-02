@@ -1,4 +1,8 @@
 # Class-name editing
+# Selected security fixes
+- [x] Restrict fee-requirement and academic-term reads to verified staff or linked students.
+- [x] Verify unlinked denial, linked-student active fees, administrator access and Settings; re-scan confirms both selected findings absent.
+
 - [x] Save class display names centrally without changing fees or assignments.
 - [x] Apply names to bank responses, receipts, reports, IDs, and timetables.
 - [x] Test name propagation and verify saving/reloading as a temporary administrator, downloaded PDF text, and 62 live bank learner records.

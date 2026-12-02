@@ -36,6 +36,13 @@
       "when": 1796191491755,
       "tag": "0004_optimize_class_name_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796192024734,
+      "tag": "0005_restrict_selected_fee_and_term_reads",
+      "breakpoints": true
     }
   ]
 }
