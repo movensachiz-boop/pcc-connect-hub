@@ -1,3 +1,8 @@
+# Academic-year history
+- [ ] Preserve term student snapshots and protect payment, attendance and exam history from student removal.
+- [ ] Show archived student records and dashboard totals when selecting past terms, grouped by year.
+- [ ] Verify 2027 changes do not alter Term 3 2026 records.
+
 # Class-name editing
 # Selected security fixes
 - [x] Restrict fee-requirement and academic-term reads to verified staff or linked students.

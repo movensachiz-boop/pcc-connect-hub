@@ -43,6 +43,13 @@
       "when": 1796192024734,
       "tag": "0005_restrict_selected_fee_and_term_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796193749285,
+      "tag": "0006_preserve_academic_term_student_history",
+      "breakpoints": true
     }
   ]
 }

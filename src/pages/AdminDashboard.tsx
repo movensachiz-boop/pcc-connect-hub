@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import AcademicTermSelect from "@/components/AcademicTermSelect";
+import { loadTermStudents, historicalProfile } from "@/lib/academicHistory";
 import DashboardBankTransactions from "@/components/DashboardBankTransactions";
 
 import StatCard from "@/components/StatCard";
@@ -7,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Users, DollarSign, AlertTriangle, TrendingUp, ShoppingBag, Landmark } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +38,7 @@ interface TermOption {
   id: string;
   name: string;
   is_current: boolean;
+  year: number;
 }
 
 const AdminDashboard = () => {
@@ -59,7 +61,7 @@ const AdminDashboard = () => {
   useEffect(() => {
     supabase
       .from("academic_terms")
-      .select("id, name, is_current")
+      .select("id, name, year, is_current")
       .order("start_date", { ascending: false })
       .then(({ data }) => {
         const list = (data || []) as TermOption[];
@@ -120,12 +122,10 @@ const AdminDashboard = () => {
 
     setLoading(true);
     try {
-      // Total students
-      const { count: studentCount } = await supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true });
-      setTotalStudents(studentCount || 0);
-
+      const profiles = await loadTermStudents(termId);
+      setTotalStudents(profiles.length);
+      const period = terms.find(t => t.id === termId);
+      const periodStart = period ? (await supabase.from("academic_terms").select("start_date,end_date").eq("id", period.id).single()).data : null;
       // Fee summary via RPC (scoped to the selected term)
       const { data: feeSummary } = termId
         ? await supabase.rpc("get_student_fee_summary", { _term_id: termId })
@@ -138,18 +138,23 @@ const AdminDashboard = () => {
       setOutstanding(totalOutstanding);
 
       // Inventory sales (separate from fees)
-      const { data: invSales } = await supabase
+      let inventoryQuery = supabase
         .from("inventory_sales")
         .select("total_amount, status, notes")
         .in("status", ["paid", "completed", "confirmed"]);
+      if (periodStart) inventoryQuery = inventoryQuery.gte("created_at", periodStart.start_date);
+      if (periodStart?.end_date) inventoryQuery = inventoryQuery.lt("created_at", periodStart.end_date);
+      const { data: invSales } = await inventoryQuery;
       const invTotal = (invSales || []).reduce((s, r) => s + Number(r.total_amount || 0), 0);
       setInventoryRevenue(invTotal);
 
       // Money received straight from the bank (fees + uniforms/trips)
-      const { data: bankFees } = await supabase
+      let bankQuery = supabase
         .from("payments")
         .select("amount")
         .eq("bank_name", "National Building Society");
+      if (termId) bankQuery = bankQuery.eq("term_id", termId);
+      const { data: bankFees } = await bankQuery;
       const bankFeesTotal = (bankFees || []).reduce((s, r) => s + Number(r.amount || 0), 0);
       const bankInvTotal = (invSales || [])
         .filter((r: any) => (r.notes || "").startsWith("NBS "))
@@ -158,9 +163,6 @@ const AdminDashboard = () => {
       setBankCount((bankFees || []).length + (invSales || []).filter((r: any) => (r.notes || "").startsWith("NBS ")).length);
 
       // Bar data per form
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, form");
       const formMap: Record<string, { collected: number; outstanding: number }> = {};
       for (const f of ["1", "2", "3", "4", "5", "6"]) {
         formMap[f] = { collected: 0, outstanding: 0 };
@@ -185,7 +187,7 @@ const AdminDashboard = () => {
 
       if (payData && payData.length > 0) {
         setRecentPayments(payData.map((p: any) => {
-          const prof = p.profile;
+          const prof = historicalProfile(p.student_profile_id, p.profile, profiles);
           return {
             student: prof ? `${prof.first_name} ${prof.last_name}` : "Unknown",
             reg: prof?.registration_number || "—",
@@ -208,10 +210,12 @@ const AdminDashboard = () => {
           methodCounts[m] = (methodCounts[m] || 0) + 1;
         }
         // Use all payments for pie, not just recent 5
-        const { data: allPay } = await supabase
+        let methodQuery = supabase
           .from("payments")
           .select("method")
           .eq("status", "paid");
+        if (termId) methodQuery = methodQuery.eq("term_id", termId);
+        const { data: allPay } = await methodQuery;
         const allCounts: Record<string, number> = {};
         for (const p of allPay || []) {
           const m = p.method || "Other";
@@ -246,18 +250,7 @@ const AdminDashboard = () => {
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-bold text-foreground">Admin Dashboard</h2>
             {terms.length > 0 && (
-              <Select value={selectedTermId ?? undefined} onValueChange={setSelectedTermId}>
-                <SelectTrigger className="w-56 h-9">
-                  <SelectValue placeholder="Select term" />
-                </SelectTrigger>
-                <SelectContent>
-                  {terms.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.name}{t.is_current ? " (current)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AcademicTermSelect terms={terms} value={selectedTermId || ""} onChange={setSelectedTermId} />
             )}
             {selectedTerm && !selectedTerm.is_current && (
               <Badge className="bg-warning text-warning-foreground">Viewing past term</Badge>

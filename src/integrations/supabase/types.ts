@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       academic_terms: {
         Row: {
+          archived_at: string | null
           created_at: string
           end_date: string | null
           id: string
@@ -28,6 +29,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           end_date?: string | null
           id?: string
@@ -39,6 +41,7 @@ export type Database = {
           year: number
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           end_date?: string | null
           id?: string
@@ -1193,6 +1196,7 @@ export type Database = {
           previous_school: string | null
           profile_completed: boolean
           registration_number: string
+          removed_from_register_at: string | null
           residency: string | null
           selfie_url: string | null
           status: string
@@ -1239,6 +1243,7 @@ export type Database = {
           previous_school?: string | null
           profile_completed?: boolean
           registration_number: string
+          removed_from_register_at?: string | null
           residency?: string | null
           selfie_url?: string | null
           status?: string
@@ -1284,6 +1289,7 @@ export type Database = {
           previous_school?: string | null
           profile_completed?: boolean
           registration_number?: string
+          removed_from_register_at?: string | null
           residency?: string | null
           selfie_url?: string | null
           status?: string
@@ -1635,6 +1641,39 @@ export type Database = {
         }
         Relationships: []
       }
+      term_student_records: {
+        Row: {
+          captured_at: string
+          fee_summary: NonNullable<Json>
+          student_data: NonNullable<Json>
+          student_profile_id: string
+          term_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at?: string
+          fee_summary: NonNullable<Json>
+          student_data: NonNullable<Json>
+          student_profile_id: string
+          term_id: string
+        }
+        Update: {
+          captured_at?: string
+          fee_summary?: NonNullable<Json>
+          student_data?: NonNullable<Json>
+          student_profile_id?: string
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "term_student_records_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       timetable_snapshots: {
         Row: {
           created_at: string
@@ -1833,6 +1872,7 @@ export type Database = {
       }
     }
     Functions: {
+      capture_term_students: { Args: { _term_id: string }; Returns: undefined }
       get_current_term_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_student_fee_summary:
         | {
@@ -1855,12 +1895,23 @@ export type Database = {
               total_paid: number
             }[]
           }
+      get_term_student_records: {
+        Args: { _term_id: string }
+        Returns: {
+          profile_id: string
+          student_data: Json
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      remove_students_from_register: {
+        Args: { _student_ids: string[]; _term_id: string }
+        Returns: number
       }
       start_new_term: {
         Args: {

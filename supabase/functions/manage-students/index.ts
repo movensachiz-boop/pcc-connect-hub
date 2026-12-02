@@ -179,6 +179,12 @@ Deno.serve(async (req) => {
     }
 
     if (action === "list_students") {
+      const { data: selectedTerm, error: termError } = await supabaseAdmin.from("academic_terms")
+        .select("id, is_current, archived_at")
+        .eq(payload.term_id && payload.term_id !== "__all__" ? "id" : "is_current", payload.term_id && payload.term_id !== "__all__" ? payload.term_id : true)
+        .maybeSingle();
+      if (termError || (payload.term_id && payload.term_id !== "__all__" && !selectedTerm)) throw termError || new Error("Term not found");
+      const recordTermId = payload.term_id === "__all__" ? null : selectedTerm?.id ?? null;
       // Paginated fetch — get ALL students in batches of 1000
       let allStudents: any[] = [];
       let from = 0;
@@ -187,9 +193,7 @@ Deno.serve(async (req) => {
 
       while (hasMore) {
         const { data: batch, error } = await supabaseAdmin
-          .from("profiles")
-          .select("*")
-          .order("created_at", { ascending: false })
+          .rpc("get_term_student_records", { _term_id: recordTermId })
           .range(from, from + batchSize - 1);
 
         if (error) {
@@ -199,7 +203,7 @@ Deno.serve(async (req) => {
           });
         }
 
-        allStudents = allStudents.concat(batch || []);
+        allStudents = allStudents.concat((batch || []).map((row: any) => row.student_data));
         hasMore = (batch?.length || 0) === batchSize;
         from += batchSize;
       }

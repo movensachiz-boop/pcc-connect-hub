@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Search, UserPlus, KeyRound, Loader2, Camera, Upload, X, Check, Send, CreditCard, ImagePlus, Users, Printer, Download, Pencil, ArrowRightLeft, Trash2, Eye } from "lucide-react";
+import AcademicTermSelect from "@/components/AcademicTermSelect";
 import StudentProfileDrawer from "@/components/StudentProfileDrawer";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -60,8 +61,10 @@ const AdminStudents = () => {
   const [students, setStudents] = useState<Student[]>([]);
   const [search, setSearch] = useState("");
   const [showDuplicatesOnly, setShowDuplicatesOnly] = useState(false);
-  const [terms, setTerms] = useState<{ id: string; name: string; is_current: boolean }[]>([]);
+  const [terms, setTerms] = useState<{ id: string; name: string; year: number; is_current: boolean }[]>([]);
   const [studentTermId, setStudentTermId] = useState<string>("");
+  const selectedStudentTerm = terms.find(t => t.id === studentTermId);
+  const historical = !!selectedStudentTerm && !selectedStudentTerm.is_current;
   const [open, setOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -212,7 +215,7 @@ const AdminStudents = () => {
     const loadTerms = async () => {
       const { data } = await supabase
         .from("academic_terms")
-        .select("id, name, is_current")
+        .select("id, name, year, is_current")
         .order("start_date", { ascending: false });
       if (data && data.length) {
         setTerms(data as any);
@@ -447,11 +450,11 @@ const AdminStudents = () => {
       toast({ title: "Confirmation Required", description: "Type DELETE to confirm.", variant: "destructive" });
       return;
     }
-    if (!confirm(`PERMANENTLY DELETE ${matches.length} student(s) from Form ${removeClassForm} ${removeClassStream}? This cannot be undone.`)) return;
+    if (!confirm(`Remove ${matches.length} student(s) from the current register? Previous years, payments and academic history will be kept.`)) return;
 
     setRemoveSubmitting(true);
     const ids = matches.map(s => s.id);
-    const { error } = await supabase.from("profiles").delete().in("id", ids);
+    const { error } = await supabase.rpc("remove_students_from_register", { _student_ids: ids, _term_id: studentTermId });
     setRemoveSubmitting(false);
 
     if (error) {
@@ -465,8 +468,8 @@ const AdminStudents = () => {
   };
 
   const handleDeleteStudent = async (s: { id: string; first_name: string; last_name: string; registration_number: string }) => {
-    if (!confirm(`Permanently delete ${s.first_name} ${s.last_name} (${s.registration_number})?\n\nThis removes the student profile and cannot be undone.`)) return;
-    const { error } = await supabase.from("profiles").delete().eq("id", s.id);
+    if (!confirm(`Remove ${s.first_name} ${s.last_name} (${s.registration_number}) from the current register?\n\nPrevious years, payments and academic history will be kept.`)) return;
+    const { error } = await supabase.rpc("remove_students_from_register", { _student_ids: [s.id], _term_id: studentTermId });
     if (error) {
       toast({ title: "Delete Failed", description: error.message, variant: "destructive" });
       return;
@@ -739,23 +742,23 @@ const AdminStudents = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <h2 className="text-2xl font-bold text-foreground">Student Management</h2>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="gap-2" onClick={() => setResetOpen(true)}>
+            <Button variant="outline" className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => setResetOpen(true)}>
               <KeyRound size={16} /> Reset Password
             </Button>
-            <Button variant="outline" className="gap-2" onClick={() => fileInputRef.current?.click()}>
+            <Button variant="outline" className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => fileInputRef.current?.click()}>
               <Camera size={16} /> Scan List
             </Button>
-            <Button variant="outline" className="gap-2" onClick={() => setBulkOpen(true)}>
+            <Button variant="outline" className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => setBulkOpen(true)}>
               <Users size={16} /> Bulk Class Entry
             </Button>
-            <Button variant="outline" className="gap-2" onClick={() => setReassignOpen(true)}>
+            <Button variant="outline" className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => setReassignOpen(true)}>
               <ArrowRightLeft size={16} /> Reassign Class
             </Button>
-            <Button variant="destructive" className="gap-2" onClick={() => setRemoveClassOpen(true)}>
+            <Button variant="destructive" className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => setRemoveClassOpen(true)}>
               <X size={16} /> Remove Class
             </Button>
             <Button variant="outline" className="gap-2" onClick={async () => {
-              const year = new Date().getFullYear().toString();
+              const year = String(selectedStudentTerm?.year ?? new Date().getFullYear());
               const ids = filtered.map(s => ({
                 name: `${s.first_name} ${s.last_name}`,
                 regNumber: s.registration_number,
@@ -833,7 +836,7 @@ const AdminStudents = () => {
                 doc.setFontSize(14);
                 doc.text("Progress Centre College — Student List", 105, 14, { align: "center" });
                 doc.setFontSize(11);
-                doc.text(`Class: ${key}`, 105, 21, { align: "center" });
+                doc.text(`${selectedStudentTerm?.name || "Current register"} · Class: ${key}`, 105, 21, { align: "center" });
                 doc.setFontSize(9);
                 doc.text(`Total: ${list.length} · Generated: ${new Date().toLocaleString()}`, 105, 27, { align: "center" });
                 autoTable(doc, {
@@ -873,7 +876,7 @@ const AdminStudents = () => {
             }}>
               <Download size={16} /> CSV
             </Button>
-            <Button className="gap-2" onClick={() => setOpen(true)}>
+            <Button className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => setOpen(true)}>
               <UserPlus size={16} /> Register Student
             </Button>
             <input
@@ -908,20 +911,10 @@ const AdminStudents = () => {
                 <Users size={14} />
                 {showDuplicatesOnly ? `Showing Duplicates (${duplicateIds.size})` : `Find Duplicates${duplicateIds.size > 0 ? ` (${duplicateIds.size})` : ""}`}
               </Button>
-              <Select
-                value={studentTermId}
-                onValueChange={(v) => { setStudentTermId(v); setLoading(true); fetchStudents(v === "__all__" ? null : v); }}
-              >
-                <SelectTrigger className="w-full sm:w-[190px]">
-                  <SelectValue placeholder="Term" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all__">All terms</SelectItem>
-                  {terms.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}{t.is_current ? " (current)" : ""}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AcademicTermSelect terms={terms} value={studentTermId} all
+                onChange={(v) => { setStudentTermId(v); setDrawerStudentId(null); setLoading(true); fetchStudents(v); }} />
+              {historical && <Badge variant="secondary">Archived · read-only</Badge>}
+
               <div className="relative sm:ml-auto w-full sm:w-64">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -1018,7 +1011,7 @@ const AdminStudents = () => {
                             variant="ghost"
                             size="sm"
                             className="gap-1"
-                            disabled={uploadingPhoto === s.id}
+                            disabled={historical || uploadingPhoto === s.id}
                             onClick={() => {
                               setPhotoTargetId(s.id);
                               setTimeout(() => photoInputRef.current?.click(), 0);
@@ -1049,7 +1042,7 @@ const AdminStudents = () => {
                                 regNumber: s.registration_number,
                                 form: s.form || "—",
                                 stream: s.stream || "—",
-                                year: new Date().getFullYear().toString(),
+                                year: String(selectedStudentTerm?.year ?? new Date().getFullYear()),
                                 photoUrl: studentPhotos[s.id],
                               });
                               toast({ title: "ID Generated", description: `ID card for ${s.first_name} saved.` });
@@ -1062,6 +1055,7 @@ const AdminStudents = () => {
                              variant="ghost"
                              size="sm"
                              className="gap-1 text-destructive hover:text-destructive hover:bg-destructive/10"
+                             disabled={historical || !selectedStudentTerm?.is_current}
                              onClick={() => handleDeleteStudent(s)}
                              title="Delete student"
                            >
@@ -1332,7 +1326,7 @@ const AdminStudents = () => {
             <div className="text-center py-4">
               <p className="text-sm text-muted-foreground">No students could be extracted. Try a clearer photo or add manually.</p>
               <div className="flex justify-center gap-2 mt-3">
-                <Button variant="outline" className="gap-2" onClick={() => fileInputRef.current?.click()}>
+                <Button variant="outline" className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => fileInputRef.current?.click()}>
                   <Upload size={16} /> Try Another Photo
                 </Button>
                 <Button variant="outline" className="gap-2" onClick={() => setExtractedStudents([{
@@ -1352,7 +1346,7 @@ const AdminStudents = () => {
 
           {extractedStudents.length > 0 && (
             <DialogFooter className="flex-col sm:flex-row gap-2">
-              <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="gap-2">
+              <Button variant="outline" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => fileInputRef.current?.click()} className="gap-2">
                 <Upload size={16} /> Rescan
               </Button>
               <Button variant="outline" onClick={() => { setScanOpen(false); setExtractedStudents([]); setPreviewImage(null); }}>
@@ -1625,6 +1619,8 @@ const AdminStudents = () => {
         open={drawerStudentId !== null}
         onOpenChange={(o) => { if (!o) setDrawerStudentId(null); }}
         studentId={drawerStudentId}
+        archivedStudent={historical ? students.find(s => s.id === drawerStudentId) : undefined}
+        termId={historical ? studentTermId : undefined}
       />
     </DashboardLayout>
   );

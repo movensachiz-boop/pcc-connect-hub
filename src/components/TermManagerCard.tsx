@@ -68,7 +68,7 @@ const TermManagerCard = () => {
       if (error) throw error;
       toast({
         title: "New term started",
-        description: `${name} is now active. Fee balances have been reset — all students start owing this term's fees. Student records are unchanged.`,
+        description: `${name} is now active. Fee balances have been reset — all students start owing this term's fees. The previous term’s student register and fee totals have been archived.`,
       });
       setConfirmOpen(false);
       await load();
@@ -87,7 +87,7 @@ const TermManagerCard = () => {
           Academic Term
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Starting a new term resets fee recording: previous payments stay on record but every student begins the new term owing their full fees. No student information is changed.
+          Each completed term keeps its student register and fee totals under its academic year. New-term changes do not alter archived records.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -153,7 +153,7 @@ const TermManagerCard = () => {
             <AlertDialogTitle>Start Term {termNumber} {year}?</AlertDialogTitle>
             <AlertDialogDescription>
               All fee balances reset for the new term — every student will show as owing their full fees until they pay again.
-              Existing payments and all student information are kept exactly as they are.
+              The previous term’s student details and fee totals will be archived. Later student changes and removals will not alter that archive.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
