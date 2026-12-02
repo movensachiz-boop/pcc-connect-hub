@@ -405,6 +405,28 @@ export type Database = {
         }
         Relationships: []
       }
+      class_display_names: {
+        Row: {
+          display_name: string
+          form: string
+          stream: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          display_name: string
+          form: string
+          stream: string
+          updated_at?: string
+        }
+        Update: {
+          display_name?: string
+          form?: string
+          stream?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       dataplex_documents: {
         Row: {
           address: string | null
