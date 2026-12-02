@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { displayClassLabel } from './classNames';
 
 export interface FeesReportStudent {
   id: string;
@@ -146,7 +147,7 @@ export const generateFeesReport = (
   // per class collection
   const classMap: Record<string, { expected: number; collected: number; students: number; paid: number }> = {};
   students.forEach((s) => {
-    const c = s.className || "Unassigned";
+    const c = displayClassLabel(s.className || "Unassigned");
     classMap[c] = classMap[c] || { expected: 0, collected: 0, students: 0, paid: 0 };
     classMap[c].expected += s.expected || 0;
     classMap[c].collected += s.paid || 0;
@@ -308,7 +309,7 @@ export const generateFeesReport = (
   const rowFor = (s: FeesReportStudent) => [
     s.name,
     s.regNo,
-    s.className,
+    displayClassLabel(s.className),
     `$${(s.expected || 0).toFixed(2)}`,
     `$${(s.paid || 0).toFixed(2)}`,
     `$${Math.max(0, (s.expected || 0) - (s.paid || 0)).toFixed(2)}`,
@@ -373,7 +374,7 @@ export const generateFeesReport = (
     body: [...unpaid].sort(byName).map((s) => [
       s.name,
       s.regNo,
-      s.className,
+      displayClassLabel(s.className),
       `$${(s.expected || 0).toFixed(2)}`,
       s.guardianPhone || "—",
     ]),

@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.101.1";
+import { resolveDisplayName } from '../_shared/classDisplayNames.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,12 +26,6 @@ const FEE_CATEGORIES = [
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
-};
-
-const buildClass = (form?: string | null, stream?: string | null) => {
-  if (!form) return null;
-  const f = /^form\s/i.test(form) ? form.replace(/^form\s*/i, "Form ") : `Form ${form}`;
-  return [f, stream].filter(Boolean).join(" ");
 };
 
 Deno.serve(async (req) => {
@@ -117,6 +112,13 @@ Deno.serve(async (req) => {
     }
     apiKeyId = keyRow.id;
     await supabase.from("bank_api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", keyRow.id);
+    const { data: classNames, error: classNamesError } = await supabase.from('class_display_names').select('form, stream, display_name');
+    if (classNamesError) throw classNamesError;
+    const buildClass = (form?: string | null, stream?: string | null) => {
+      if (!form) return null;
+      const f = /^form\s/i.test(form) ? form.replace(/^form\s*/i, 'Form ') : `Form ${form}`;
+      return resolveDisplayName(classNames ?? [], form, stream, [f, stream].filter(Boolean).join(' '));
+    };
 
     // ---- GET /fee-categories ----
     if (endpoint === "/fee-categories" && req.method === "GET") {

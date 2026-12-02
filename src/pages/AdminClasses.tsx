@@ -11,15 +11,19 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Plus, Pencil, Trash2, School, Check, RefreshCw, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import ClassNameEditor from '@/components/ClassNameEditor';
+import { formatClass } from '@/lib/normalize';
+import { useClassNames } from '@/context/ClassNamesContext';
 
 const FORMS: FormLevel[] = [1, 2, 3, 4, 5, 6];
 const LEARNING_AREAS: LearningArea[] = ['Sciences', 'Commercials', 'Arts'];
 
 interface ClassFormState {
-  id: string; form: FormLevel; stream: string; learningArea?: LearningArea; subjectIds: string[];
+  id: string; form: FormLevel; stream: string; learningArea?: LearningArea; subjectIds: string[]; displayName?: string;
 }
 
 export default function AdminClasses() {
+  const { refresh: refreshNames } = useClassNames();
   const { classes, setClasses, subjects } = useTimetable();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ClassFormState | null>(null);
@@ -204,7 +208,7 @@ export default function AdminClasses() {
   }));
 
   const openAdd = () => { setEditing({ id: '', form: 1, stream: '', subjectIds: [] }); setDialogOpen(true); };
-  const openEdit = (cls: SchoolClass) => { setEditing({ id: cls.id, form: cls.form, stream: cls.stream, learningArea: cls.learningArea, subjectIds: [...cls.subjectIds] }); setDialogOpen(true); };
+  const openEdit = (cls: SchoolClass) => { setEditing({ id: cls.id, form: cls.form, stream: cls.stream, learningArea: cls.learningArea, subjectIds: [...cls.subjectIds], displayName: formatClass({ form: String(cls.form), stream: cls.learningArea ?? cls.stream }) }); setDialogOpen(true); };
   const closeDialog = () => { setDialogOpen(false); setEditing(null); };
 
   const toggleSubject = (sId: string) => {
@@ -214,31 +218,22 @@ export default function AdminClasses() {
 
   const handleSave = async () => {
     if (!editing || !editing.stream.trim()) { toast.error('Stream name is required'); return; }
+    if (editing.id) {
+      const displayName = editing.displayName?.trim();
+      if (!displayName || displayName.length > 80) { toast.error('Enter a class name between 1 and 80 characters'); return; }
+      const { error } = await supabase.from('class_display_names').upsert({ form: String(editing.form), stream: editing.learningArea ?? editing.stream, display_name: displayName }, { onConflict: 'form,stream' });
+      if (error) { toast.error(error.message); return; }
+      setClasses(classes.map(c => c.id === editing.id ? { ...c, subjectIds: editing.subjectIds } : c));
+      await refreshNames();
+      toast.success('Class name updated');
+      closeDialog();
+      return;
+    }
     const newStream = editing.stream.trim();
     const classId = `${editing.form}${newStream}`;
     if (classes.some(c => c.id === classId && c.id !== editing.id)) { toast.error(`Class ${classId} already exists`); return; }
     const updated: SchoolClass = { id: classId, form: editing.form, stream: newStream, learningArea: editing.form >= 5 ? editing.learningArea : undefined, subjectIds: editing.subjectIds };
-    if (editing.id) {
-      const original = classes.find(c => c.id === editing.id);
-      setClasses(classes.map(c => c.id === editing.id ? updated : c));
-      // Propagate rename to student registrations
-      if (original && (original.stream !== newStream || original.form !== editing.form)) {
-        try {
-          const { error, count } = await supabase
-            .from('profiles')
-            .update({ form: String(editing.form), stream: newStream }, { count: 'exact' })
-            .eq('form', String(original.form))
-            .eq('stream', original.stream);
-          if (error) throw error;
-          toast.success(`Class updated · ${count ?? 0} student(s) re-assigned`);
-        } catch (e: any) {
-          toast.error('Class saved, but failed to update students: ' + e.message);
-        }
-      } else {
-        toast.success('Class updated');
-      }
-    }
-    else { setClasses([...classes, updated]); toast.success('Class added'); }
+    setClasses([...classes, updated]); toast.success('Class added');
     closeDialog();
   };
 
@@ -267,6 +262,7 @@ export default function AdminClasses() {
           </div>
         </div>
 
+        <ClassNameEditor />
         <div className="space-y-8">
           {formGroups.map(group => (
             <div key={group.form}>
@@ -278,13 +274,13 @@ export default function AdminClasses() {
                   {group.classes.map(cls => (
                     <div key={cls.id} className="bg-card rounded-xl border p-4 group relative">
                       <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => openEdit(cls)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><Pencil className="w-3.5 h-3.5" /></button>
+                        <Button size="icon" variant="ghost" title="Edit class" aria-label={`Edit class ${cls.id}`} onClick={() => openEdit(cls)}><Pencil className="w-3.5 h-3.5" /></Button>
                         <button onClick={() => setDeleteTarget(cls)} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                       <div className="flex items-center gap-2 mb-3">
                         <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center"><School className="w-4 h-4 text-primary" /></div>
                         <div>
-                          <p className="text-sm font-semibold">{cls.id}</p>
+                          <p className="text-sm font-semibold">{formatClass({ form: String(cls.form), stream: cls.learningArea ?? cls.stream })}</p>
                           {cls.learningArea && <p className="text-xs text-accent-foreground">{cls.learningArea}</p>}
                         </div>
                         {studentCounts[cls.id] && (
@@ -322,14 +318,14 @@ export default function AdminClasses() {
                   </Select>
                 </div>
                 <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Stream / Class Name</label>
-                  <Input placeholder="e.g. Grey, Blue, G1..." value={editing.stream} onChange={e => setEditing(prev => prev ? { ...prev, stream: e.target.value } : prev)} className="h-9" />
+                  <label className="text-xs text-muted-foreground mb-1 block">{editing.id ? 'Class Name' : 'Stream'}</label>
+                  <Input aria-label="Class Name" maxLength={80} placeholder="e.g. Form 3 Green" value={editing.id ? editing.displayName ?? '' : editing.stream} onChange={e => setEditing(prev => prev ? { ...prev, ...(prev.id ? { displayName: e.target.value } : { stream: e.target.value }) } : prev)} className="h-9" />
                   <p className="text-[10px] text-muted-foreground mt-1">Class ID: <span className="font-mono font-semibold">{editing.form}{editing.stream.trim() || '...'}</span></p>
                 </div>
                 {editing.form >= 5 && (
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">Learning Area</label>
-                    <Select value={editing.learningArea || ''} onValueChange={v => setEditing(prev => prev ? { ...prev, learningArea: v as LearningArea } : prev)}>
+                    <Select disabled={!!editing.id} value={editing.learningArea || ''} onValueChange={v => setEditing(prev => prev ? { ...prev, learningArea: v as LearningArea } : prev)}>
                       <SelectTrigger className="h-9"><SelectValue placeholder="Select area..." /></SelectTrigger>
                       <SelectContent>{LEARNING_AREAS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
                     </Select>

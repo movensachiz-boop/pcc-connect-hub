@@ -1,0 +1,3 @@
+ALTER POLICY "Administrators create class names" ON public.class_display_names WITH CHECK ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'developer')));
+ALTER POLICY "Administrators edit class names" ON public.class_display_names USING ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'developer'))) WITH CHECK ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'developer')));
+ALTER POLICY "Administrators reset class names" ON public.class_display_names USING ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'developer')));

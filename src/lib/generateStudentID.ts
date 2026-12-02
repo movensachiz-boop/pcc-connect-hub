@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { formatClass } from './normalize';
 
 interface StudentIDData {
   name: string;
@@ -99,13 +100,14 @@ export const generateStudentID = async (student: StudentIDData) => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(6.5);
     doc.setTextColor(30, 30, 30);
+    doc.setFontSize(Math.min(6.5, 6.5 * 57 / Math.max(1, doc.getTextWidth(value))));
     doc.text(value, detailX, y);
     y += 4.5;
   };
 
   addField("FULL NAME", student.name);
   addField("REG NUMBER", student.regNumber);
-  addField("CLASS / STREAM", `Form ${student.form} - ${student.stream}`);
+  addField("CLASS / STREAM", formatClass(student));
 
   // Year badge
   doc.setFillColor(...blue);
@@ -237,13 +239,14 @@ export const generateBulkStudentIDs = async (students: StudentIDData[]) => {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(6.5);
       doc.setTextColor(30, 30, 30);
+      doc.setFontSize(Math.min(6.5, 6.5 * 57 / Math.max(1, doc.getTextWidth(value))));
       doc.text(value, dx, dy);
       dy += 4.5;
     };
 
     addField("FULL NAME", s.name);
     addField("REG NUMBER", s.regNumber);
-    addField("CLASS / STREAM", `Form ${s.form} - ${s.stream}`);
+    addField("CLASS / STREAM", formatClass(s));
 
     // Year badge
     doc.setFillColor(...blue);

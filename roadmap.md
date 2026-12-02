@@ -1,10 +1,10 @@
 # Class-name editing
-- [ ] Save class display names centrally without changing fees or assignments.
-- [ ] Apply names to bank responses, receipts, reports, IDs, and timetables.
-- [ ] Test name propagation and verify the signed-in edit flow.
+- [x] Save class display names centrally without changing fees or assignments.
+- [x] Apply names to bank responses, receipts, reports, IDs, and timetables.
+- [x] Test name propagation and verify saving/reloading as a temporary administrator, downloaded PDF text, and 62 live bank learner records.
 
 # Bank transaction list
 - [x] Show a bank-only transaction list with student names and automatically linked registration numbers.
 - [x] Add search by name, registration number, bank reference and receipt, and automatic refresh.
 - [x] Verify filtering and matching (five tests passed; build OK).
-- [ ] Verify the signed-in bank page — blocked until the user signs into the preview; automatic sign-in could not match their account.
+- [x] Verify signed-in access using a temporary administrator; live bank learner lookup returned the edited class name.

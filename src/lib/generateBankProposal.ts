@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
 import schoolLogo from "@/assets/pcc-logo.png";
 import { loadStampDataUrl } from "./generateSLA";
+import { displayClassLabel } from './classNames';
 
 export interface BankProposalData {
   bankName: string;
@@ -129,7 +130,7 @@ export const generateBankProposal = async (data: BankProposalData) => {
       body: [
         [`Receipt No.: ${receiptNo}`, "Student Name: SAMPLE STUDENT"],
         [`Receipt Date: ${generated}`, "Reg. Number: PC1047"],
-        [kind === "fees" ? "Payment Method: Bank Transfer" : "Payment Method: Swipe", "Class: Form 5 Commercials"],
+        [kind === "fees" ? "Payment Method: Bank Transfer" : "Payment Method: Swipe", `Class: ${displayClassLabel('Form 5 Commercials')}`],
         ["Status: PAID", kind === "fees" ? "Term: Term 2 2026" : "Purchase: School Inventory"],
       ],
       headStyles: { fillColor: [255, 255, 255], textColor: blue, fontStyle: "italic", fontSize: 8.5 },

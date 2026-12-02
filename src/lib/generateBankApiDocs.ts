@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { displayClassLabel } from './classNames';
 
 export interface BankApiDocsData {
   bankName: string;
@@ -196,13 +197,14 @@ export const generateBankApiDocs = (data: BankApiDocsData) => {
 
   sub("2.1 Student list — GET /students");
   para("Returns the learner register in pages. Supports search by name or registration number and filtering by form.");
+  para('The class field always contains the current school class name. Form and stream remain stable identifiers; refresh the learner register rather than relying on cached class names.');
   code([
     `curl -H "Authorization: Bearer <API_KEY>" \\`,
     `  "${data.baseUrl}/students?page=1&limit=50"`,
     "",
     '{ "page":1, "limit":50, "total":' + data.studentCount + ', "students":[',
     '   { "registration_number":"A1B2C3", "full_name":"Tafadzwa Moyo",',
-    '     "class":"Form 3 Gold", "form":"3", "stream":"Gold", "status":"active" } ] }',
+    `     "class":${JSON.stringify(displayClassLabel('Form 3 Gold'))}, "form":"3", "stream":"Gold", "status":"active" } ] }`,
   ]);
 
   sub("2.2 Student lookup — GET /students/{registration_number}");
@@ -212,7 +214,7 @@ export const generateBankApiDocs = (data: BankApiDocsData) => {
     `  "${data.baseUrl}/students/A1B2C3"`,
     "",
     '{ "student": { "registration_number":"A1B2C3", "full_name":"Tafadzwa Moyo",',
-    '    "class":"Form 3 Gold", "term":{"name":"Term 2 2026"}, "currency":"USD",',
+    `    "class":${JSON.stringify(displayClassLabel('Form 3 Gold'))}, "term":{"name":"Term 2 2026"}, "currency":"USD",`,
     '    "total_fees":285.00, "total_paid":120.00, "outstanding_balance":165.00,',
     '    "payment_status":"Outstanding" }, "recent_payments":[ ... ] }',
   ]);

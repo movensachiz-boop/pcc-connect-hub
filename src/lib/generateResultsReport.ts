@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { ClassAnalytics, isPass } from "./examAnalytics";
+import { displayClassLabel } from './classNames';
 
 export interface ResultsSection {
   className: string;
@@ -86,13 +87,13 @@ export const generateResultsPDF = (sections: ResultsSection[], docTitle = "Exam 
   sections.forEach((section, idx) => {
     if (idx > 0) doc.addPage();
     const a = section.analytics;
-    header(doc, `${docTitle} — ${section.className}`, `${section.term} · ${section.examType} · ${generated}`);
+    header(doc, `${docTitle} — ${displayClassLabel(section.className)}`, `${section.term} · ${section.examType} · ${generated}`);
 
     let y = 26;
     doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...NAVY);
-    doc.text(`${section.className} — Statistical Overview`, 14, y);
+    doc.text(`${displayClassLabel(section.className)} — Statistical Overview`, 14, y);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(60, 60, 70);
     doc.setFontSize(8.5);

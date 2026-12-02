@@ -9,12 +9,14 @@ import { generateReceipt, generateThermalReceipt } from "@/lib/generateReceipt";
 import { generateInventoryReceipt, generateInventoryThermalReceipt } from "@/lib/generateInventoryReceipt";
 import { supabase } from "@/integrations/supabase/client";
 import { buildBankCollections, matchesBankCollection, type BankCollection } from "@/lib/bankTransactions";
+import { useClassNames } from '@/context/ClassNamesContext';
 
 /**
  * Dashboard list of transactions received straight from the bank (NBS).
  * Bank-only: fee payments and uniform/trip sales posted via the bank API.
  */
 const DashboardBankTransactions = () => {
+  const { revision } = useClassNames();
   const [collections, setCollections] = useState<BankCollection[]>([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -50,7 +52,7 @@ const DashboardBankTransactions = () => {
       .on("postgres_changes", { event: "*", schema: "public", table: "inventory_sales" }, () => { void load(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, []);
+  }, [revision]);
 
   const printRow = async (c: BankCollection, kind: "a4" | "thermal") => {
     const receiptNo = c.receipt || c.id;

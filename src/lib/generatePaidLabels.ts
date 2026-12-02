@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { displayClassLabel } from './classNames';
 
 export interface PaidStudent {
   name: string;
@@ -67,7 +68,9 @@ export const generatePaidLabels = (students: PaidStudent[]) => {
     doc.setFontSize(7);
     doc.setTextColor(80, 80, 80);
     doc.text(`Reg: ${s.regNo}`, x + LABEL_W / 2, y + 20, { align: "center" });
-    doc.text(`Class: ${s.studentClass}`, x + LABEL_W / 2, y + 23.5, { align: "center" });
+    const classText = `Class: ${displayClassLabel(s.studentClass)}`;
+    doc.setFontSize(Math.min(7, 7 * (LABEL_W - 6) / Math.max(1, doc.getTextWidth(classText))));
+    doc.text(classText, x + LABEL_W / 2, y + 23.5, { align: "center" });
 
     // PAID stamp (rotated, red outlined)
     doc.saveGraphicsState();
@@ -157,7 +160,7 @@ export const generatePaidStudentsList = (students: PaidStudent[]) => {
     doc.text(String(i + 1), 13, y);
     doc.text(s.name.slice(0, 38), 22, y);
     doc.text(s.regNo, 95, y);
-    doc.text(s.studentClass.slice(0, 18), 125, y);
+    doc.text(displayClassLabel(s.studentClass).slice(0, 18), 125, y);
     doc.text(`$${s.amount.toFixed(2)}`, 160, y);
     doc.text(s.date, 182, y);
     y += 6;

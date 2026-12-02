@@ -10,8 +10,11 @@ import autoTable from 'jspdf-autotable';
 import pccLogo from '@/assets/pcc-logo.png';
 import SlotEditDialog from '@/components/SlotEditDialog';
 import { TimetableSlot } from '@/types/school';
+import { formatClass } from '@/lib/normalize';
+import { useClassNames } from '@/context/ClassNamesContext';
 
 export default function AdminMasterTimetable() {
+  useClassNames();
   const { timetable, classes, subjects, teachers, config, updateSlot } = useTimetable();
   const [editSlot, setEditSlot] = useState<TimetableSlot | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -111,7 +114,7 @@ export default function AdminMasterTimetable() {
       doc.text(day, 14, startY);
       startY += 2;
 
-      const headers = ['Period / Time', ...sortedClasses.map(c => `${c.form}${c.stream}`)];
+      const headers = ['Period / Time', ...sortedClasses.map(c => formatClass({ form: String(c.form), stream: c.learningArea ?? c.stream }))];
       const rows = periods.map(period => {
         const label = `${getPeriodLabel(period)}\n${getPeriodTime(period)}`;
         return [label, ...sortedClasses.map(c => {
@@ -197,7 +200,7 @@ export default function AdminMasterTimetable() {
                   <tr>
                     <th className="text-left p-2 text-[10px] font-semibold text-muted-foreground border-b w-24">Period</th>
                     {sortedClasses.map(c => (
-                      <th key={c.id} className="p-2 text-[10px] font-semibold text-muted-foreground border-b text-center">{c.form}{c.stream}</th>
+                      <th key={c.id} className="p-2 text-[10px] font-semibold text-muted-foreground border-b text-center">{formatClass({ form: String(c.form), stream: c.learningArea ?? c.stream })}</th>
                     ))}
                   </tr>
                 </thead>

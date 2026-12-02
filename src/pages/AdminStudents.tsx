@@ -21,6 +21,8 @@ import CameraCaptureDialog from "@/components/CameraCaptureDialog";
 import PhoneCameraPairDialog from "@/components/PhoneCameraPairDialog";
 import { Smartphone } from "lucide-react";
 import { useTimetable } from "@/context/TimetableContext";
+import { formatClass } from '@/lib/normalize';
+import { useClassNames } from '@/context/ClassNamesContext';
 
 interface Student {
   id: string;
@@ -53,6 +55,7 @@ interface ExtractedStudent {
 }
 
 const AdminStudents = () => {
+  useClassNames();
   const { toast } = useToast();
   const [students, setStudents] = useState<Student[]>([]);
   const [search, setSearch] = useState("");
@@ -784,7 +787,7 @@ const AdminStudents = () => {
                   if (s !== 0) return s;
                   return `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`);
                 })
-                .map((s, i) => `<tr><td>${i + 1}</td><td>${s.registration_number}</td><td>${`${s.last_name} ${s.first_name}`.toUpperCase()}</td><td>${s.form || "—"}</td><td>${s.stream || "—"}</td><td>${s.gender || "—"}</td><td>${s.guardian_phone || "—"}</td></tr>`)
+                .map((s, i) => `<tr><td>${i + 1}</td><td>${s.registration_number}</td><td>${`${s.last_name} ${s.first_name}`.toUpperCase()}</td><td>${s.form || "—"}</td><td>${formatClass(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td><td>${s.gender || "—"}</td><td>${s.guardian_phone || "—"}</td></tr>`)
                 .join("");
               const html = `<!doctype html><html><head><title>Student List</title><style>
                 @page { size: A4; margin: 12mm; }
@@ -816,7 +819,7 @@ const AdminStudents = () => {
               // Group students by class (form + stream); generate a separate PDF per class
               const groups = new Map<string, typeof filtered>();
               for (const s of filtered) {
-                const key = `Form ${s.form || "—"} ${s.stream || "—"}`;
+                const key = formatClass(s);
                 if (!groups.has(key)) groups.set(key, [] as any);
                 (groups.get(key) as any).push(s);
               }

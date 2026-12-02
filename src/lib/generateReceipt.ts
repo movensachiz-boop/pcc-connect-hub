@@ -2,6 +2,7 @@ import { catDateTime, nowDate } from "@/lib/catTime";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
+import { displayClassLabel } from './classNames';
 
 interface ReceiptData {
   receiptNo: string;
@@ -138,7 +139,7 @@ export const generateReceipt = async (data: ReceiptData) => {
     body: [
       [`Receipt No.: ${data.receiptNo}`, `Student Name: ${data.studentName}`],
       [`Receipt Date: ${data.date}`, `Reg. Number: ${data.regNo}`],
-      [`Payment Method: ${data.method}`, `Class: ${data.studentClass || "—"}`],
+      [`Payment Method: ${data.method}`, `Class: ${displayClassLabel(data.studentClass || "—")}`],
       [`Status: PAID`, data.termName ? `Term: ${data.termName}` : ``],
     ],
     headStyles: {
@@ -401,7 +402,7 @@ const renderThermalReceipt = async (doc: jsPDF, data: ReceiptData, logo: HTMLIma
   row("Date:", data.date);
   row("Student:", data.studentName);
   row("Reg No:", data.regNo);
-  row("Class:", data.studentClass || "—");
+  row("Class:", displayClassLabel(data.studentClass || "—"));
   row("Method:", data.method);
   if (data.termName) row("Term:", data.termName);
   row("Status:", "PAID");

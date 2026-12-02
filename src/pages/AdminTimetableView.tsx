@@ -10,8 +10,12 @@ import { Calendar, AlertTriangle, Pencil, Eraser, RotateCcw } from 'lucide-react
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import SlotEditDialog from '@/components/SlotEditDialog';
 import { toast } from 'sonner';
+import { displayClassLabel } from '@/lib/classNames';
+import { formatClass } from '@/lib/normalize';
+import { useClassNames } from '@/context/ClassNamesContext';
 
 export default function AdminTimetableView() {
+  useClassNames();
   const { timetable, classes, subjects, teachers, config, updateSlot, generateTimetable } = useTimetable();
   const [viewMode, setViewMode] = useState<'class' | 'teacher'>('class');
   const [selectedId, setSelectedId] = useState<string>('');
@@ -36,7 +40,7 @@ export default function AdminTimetableView() {
     return `${fmt(minutes)} – ${fmt(minutes + durMin)}`;
   };
 
-  const classOptions = [...classes].sort((a, b) => a.form - b.form || a.stream.localeCompare(b.stream)).map(c => ({ value: c.id, label: `${c.form}${c.stream}` }));
+  const classOptions = [...classes].sort((a, b) => a.form - b.form || a.stream.localeCompare(b.stream)).map(c => ({ value: c.id, label: formatClass({ form: String(c.form), stream: c.learningArea ?? c.stream }) }));
   const teacherOptions = teachers.map(t => ({ value: t.id, label: `${t.title} ${t.name}` }));
 
   const filteredSlots = useMemo(() => {
@@ -57,7 +61,7 @@ export default function AdminTimetableView() {
     const isConflict = timetable?.conflicts.some(c => c.slots.includes(slot.id));
     return {
       label: subject?.code || 'Free',
-      sublabel: viewMode === 'class' ? teacher?.name : classes.find(c => c.id === slot.classId)?.id,
+      sublabel: viewMode === 'class' ? teacher?.name : displayClassLabel(slot.classId),
       className: isConflict ? 'bg-destructive/20 text-destructive border border-destructive/30' : subject ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
       isConflict, editable: true,
       combinedCount: slot.combinedClassIds?.length || 0,

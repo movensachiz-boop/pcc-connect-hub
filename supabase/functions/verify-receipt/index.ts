@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.101.1";
+import { resolveDisplayName } from '../_shared/classDisplayNames.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,13 +42,15 @@ Deno.serve(async (req) => {
       return data;
     };
 
+    const { data: classNames, error: classNamesError } = await supabaseAdmin.from('class_display_names').select('form, stream, display_name');
+    if (classNamesError) throw classNamesError;
     const buildClass = (form?: string | null, stream?: string | null) => {
       const formClean = form
         ? /^form\s/i.test(form)
           ? form.replace(/^form\s*/i, "Form ")
           : `Form ${form}`
         : "";
-      return [formClean, stream].filter(Boolean).join(" ") || "—";
+      return resolveDisplayName(classNames ?? [], form, stream, [formClean, stream].filter(Boolean).join(" ") || "—");
     };
 
     const PAID = ["paid", "confirmed", "completed", "Paid", "PAID", "Confirmed", "Completed"];

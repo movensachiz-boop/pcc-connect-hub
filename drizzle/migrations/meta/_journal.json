@@ -29,6 +29,13 @@
       "when": 1796191208874,
       "tag": "0003_shared_class_display_names",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796191491755,
+      "tag": "0004_optimize_class_name_policies",
+      "breakpoints": true
     }
   ]
 }

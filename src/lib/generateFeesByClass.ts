@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { displayClassLabel } from './classNames';
 
 export interface FeesByClassEntry {
   className: string;
@@ -34,11 +35,14 @@ export const generateFeesByClassPDF = (groups: FeesByClassEntry[]) => {
     if (y > 250) { doc.addPage(); y = 20; }
 
     doc.setFillColor(240, 240, 245);
-    doc.rect(10, y - 5, 190, 8, "F");
+    const classLines = doc.splitTextToSize(displayClassLabel(g.className), 184) as string[];
+    const nameHeight = Math.max(6, classLines.length * 4.5);
+    doc.rect(10, y - 5, 190, nameHeight + 9, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(...navy);
-    doc.text(g.className, 12, y);
+    doc.text(classLines, 12, y);
+    y += nameHeight;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(60, 60, 60);

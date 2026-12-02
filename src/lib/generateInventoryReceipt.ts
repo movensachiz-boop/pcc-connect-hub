@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
+import { displayClassLabel } from './classNames';
 
 export interface InventoryReceiptItem {
   name: string;
@@ -85,7 +86,7 @@ export const generateInventoryReceipt = async (data: InventoryReceiptData, mode:
     body: [
       [`Receipt No.: ${data.receiptNo}`, `Name: ${data.studentName}`],
       [`Date: ${data.date}`, `Reg No: ${data.regNo}`],
-      [`Payment Method: ${data.method}`, `Class: ${data.studentClass || "—"}`],
+      [`Payment Method: ${data.method}`, `Class: ${displayClassLabel(data.studentClass || "—")}`],
       [`Status: PAID`, ``],
     ],
     headStyles: { fillColor: [255, 255, 255], textColor: blue, fontStyle: "italic", fontSize: 10 },
@@ -179,14 +180,16 @@ export const generateInventoryThermalReceipt = async (data: InventoryReceiptData
     doc.setFont("helvetica", "normal"); doc.setFontSize(7);
     const row = (l: string, v: string) => {
       doc.setFont("helvetica", "normal"); doc.text(l, M, y);
-      doc.setFont("helvetica", "bold"); doc.text(v, W - M, y, { align: "right" });
-      y += 4;
+      doc.setFont("helvetica", "bold");
+      const lines = doc.splitTextToSize(v, W - 30 - M) as string[];
+      doc.text(lines, W - M, y, { align: "right" });
+      y += Math.max(4, lines.length * 3.4);
     };
     row("Receipt:", data.receiptNo);
     row("Date:", data.date);
     row("Customer:", data.studentName);
     row("Reg No:", data.regNo);
-    row("Class:", data.studentClass || "—");
+    row("Class:", displayClassLabel(data.studentClass || "—"));
     row("Method:", data.method);
     y += 1; dashed(y); y += 4;
 

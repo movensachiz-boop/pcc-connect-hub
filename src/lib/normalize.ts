@@ -1,4 +1,5 @@
 // Centralized normalization helpers for consistent display & matching.
+import { resolveClassName } from './classNames';
 
 const STREAMS = ["G1", "G2", "G22", "Blue", "Sciences", "Commercials", "Arts"];
 
@@ -51,7 +52,7 @@ export function formatClass(p?: { form?: string | null; stream?: string | null }
   const f = normalizeForm(p.form);
   const s = normalizeStream(p.stream);
   if (!f && !s) return "—";
-  return [f, s].filter(Boolean).join(" ");
+  return resolveClassName(p.form, p.stream, [f, s].filter(Boolean).join(" "));
 }
 
 /** Normalize a registration number for matching: trim, uppercase, strip spaces/dashes. */

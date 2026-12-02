@@ -11,6 +11,7 @@ import { generateBankApiDocs } from "@/lib/generateBankApiDocs";
 import { toast } from "sonner";
 import { buildBankCollections, matchesBankCollection, type BankCollection } from "@/lib/bankTransactions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useClassNames } from '@/context/ClassNamesContext';
 
 const STORAGE_KEY = "dataplex-bank-api-details";
 const BASE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/bank-api`;
@@ -70,6 +71,7 @@ const sha256 = async (value: string) => {
 };
 
 const BankApiTab = () => {
+  const { revision } = useClassNames();
   const [details, setDetails] = useState(defaults);
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [logs, setLogs] = useState<ApiLog[]>([]);
@@ -133,7 +135,7 @@ const BankApiTab = () => {
       .subscribe();
     const timer = window.setInterval(() => { void load(); }, 30000);
     return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
-  }, []);
+  }, [revision]);
 
   const visibleCollections = collections.filter(row => matchesBankCollection(row, collectionSearch, collectionCategory));
 

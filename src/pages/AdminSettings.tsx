@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Crown, UserPlus } from "lucide-react";
 import TermManagerCard from "@/components/TermManagerCard";
+import ClassNameEditor from "@/components/ClassNameEditor";
 
 const STAFF_ROLES = [
   { value: "admin", label: "Full Admin (Mrs Sibanda / Mr Cal / Developer)" },
@@ -99,6 +100,7 @@ const AdminSettings = () => {
         <h2 className="text-2xl font-bold text-foreground">Settings</h2>
 
         <TermManagerCard />
+        <ClassNameEditor />
 
 
 
