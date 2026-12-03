@@ -136,6 +136,7 @@ Deno.serve(async (req) => {
       let query = supabase
         .from("profiles")
         .select("registration_number, first_name, last_name, form, stream, status, balance", { count: "exact" })
+        .is("removed_from_register_at", null)
         .order("registration_number", { ascending: true })
         .range((page - 1) * limit, page * limit - 1);
 
@@ -173,6 +174,7 @@ Deno.serve(async (req) => {
       const { data: profile } = await supabase
         .from("profiles")
         .select("id, registration_number, first_name, last_name, form, stream, status, guardian_name, guardian_phone")
+        .is("removed_from_register_at", null)
         .ilike("registration_number", reg)
         .maybeSingle();
 
@@ -297,6 +299,7 @@ Deno.serve(async (req) => {
 
       const { data: profile } = await supabase
         .from("profiles").select("id, first_name, last_name, form, stream, registration_number")
+        .is("removed_from_register_at", null)
         .ilike("registration_number", reg).maybeSingle();
 
       if (!profile) {

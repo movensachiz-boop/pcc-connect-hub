@@ -25,7 +25,7 @@ const BankIntegrationProposal = () => {
   const [loading, setLoading] = useState(false);
 
   const loadStudentCount = async (): Promise<number | null> => {
-    const { count, error } = await supabase.from("profiles").select("id", { count: "exact", head: true });
+    const { count, error } = await supabase.from("profiles").select("id", { count: "exact", head: true }).is("removed_from_register_at", null);
     if (error) {
       toast.error("Could not load the live student total");
       return null;

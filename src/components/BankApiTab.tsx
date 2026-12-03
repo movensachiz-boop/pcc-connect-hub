@@ -93,7 +93,7 @@ const BankApiTab = () => {
     const [{ data: keyRows }, { data: logRows }, { count }, { data: feeRows, error: feeError }, { data: invRows, error: invError }] = await Promise.all([
       supabase.from("bank_api_keys").select("id, label, key_prefix, is_active, last_used_at, created_at").order("created_at", { ascending: false }),
       supabase.from("bank_api_logs").select("id, endpoint, method, status_code, registration_number, bank_reference, error, created_at").order("created_at", { ascending: false }).limit(25),
-      supabase.from("profiles").select("id", { count: "exact", head: true }),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).is("removed_from_register_at", null),
       supabase
         .from("payments")
         .select("id, amount, currency, receipt_number, bank_name, status, description, paynow_reference, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream)")

@@ -50,7 +50,7 @@ const OwnerDashboard = () => {
       // Profiles
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, registration_number, form, created_at")
+        .select("id, first_name, last_name, registration_number, form, created_at").is("removed_from_register_at", null)
         .order("created_at", { ascending: false });
 
       const profs = profiles || [];

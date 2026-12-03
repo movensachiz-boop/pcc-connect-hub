@@ -1,4 +1,5 @@
 # Academic-year history
+- [ ] Add bulk numbered invoices for 2026 Forms 1–3 only (exclude Forms 4–6), promoting Form 1→2, 2→3 and 3→4; retain registration numbers, omit streams, use fees only, and show Sciences $285 / Other $270 for promoted Form 3 students.
 - [ ] Preserve term student snapshots and protect payment, attendance and exam history from student removal.
 - [ ] Show archived student records and dashboard totals when selecting past terms, grouped by year.
 - [ ] Verify 2027 changes do not alter Term 3 2026 records.

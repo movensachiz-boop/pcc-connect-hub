@@ -65,6 +65,7 @@ export default function AdminClassRoster() {
       const { data: studentData } = await supabase
         .from("profiles")
         .select("id, first_name, last_name, registration_number, form, stream, balance, status")
+        .is("removed_from_register_at", null)
         .eq("form", form)
         .eq("stream", stream)
         .order("last_name");

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { formatClass, titleCaseName } from "@/lib/normalize";
+import { loadTermStudents, historicalProfile } from "@/lib/academicHistory";
 import DashboardLayout from "@/components/DashboardLayout";
 import MoneyMovementDialog from "@/components/MoneyMovementDialog";
 
@@ -191,6 +192,7 @@ const AdminPayments = () => {
   useEffect(() => {
     if (selectedTermId === null) return;
     localStorage.setItem(TERM_STORAGE_KEY, selectedTermId);
+    fetchStudents();
     fetchPayments();
   }, [selectedTermId]);
 
@@ -199,8 +201,10 @@ const AdminPayments = () => {
     selectedTermId && selectedTermId !== "__all__" ? termNameById(selectedTermId) : undefined;
 
   const fetchStudents = async () => {
-    const { data } = await supabase.from("profiles").select("id, first_name, last_name, registration_number, guardian_phone, form, stream").order("first_name");
-    if (data) setStudents(data);
+    try {
+      const data = await loadTermStudents(selectedTermId && selectedTermId !== "__all__" ? selectedTermId : null);
+      setStudents(data as any);
+    } catch { toast({ title: "Could not load students", variant: "destructive" }); }
   };
 
   const fetchFeeSummary = async () => {
@@ -229,9 +233,10 @@ const AdminPayments = () => {
       toast({ title: "Failed to load payments", description: error.message, variant: "destructive" });
     }
 
+    const termProfiles = await loadTermStudents(selectedTermId && selectedTermId !== "__all__" ? selectedTermId : null);
     if (paymentData) {
       const enriched = paymentData.map((p: any) => {
-        const prof = p.profile;
+        const prof = historicalProfile(p.student_profile_id, p.profile, termProfiles);
         return {
           ...p,
           studentName: prof ? titleCaseName(`${prof.first_name} ${prof.last_name}`) : "Unknown",
@@ -466,6 +471,7 @@ const AdminPayments = () => {
         if (data?.error) throw new Error(data.error);
         const { data: newStudents } = await supabase.from("profiles")
           .select("id, first_name, last_name, registration_number, guardian_phone, form, stream")
+          .is("removed_from_register_at", null)
           .ilike("first_name", newFirstName.trim())
           .ilike("last_name", newLastName.trim())
           .order("created_at", { ascending: false })
@@ -616,7 +622,8 @@ const AdminPayments = () => {
       // Find the newly created student by name match (most recent)
       const { data: newStudents } = await supabase.from("profiles")
         .select("id, first_name, last_name, registration_number, guardian_phone, form, stream")
-        .ilike("first_name", newFirstName.trim())
+        .is("removed_from_register_at", null)
+          .ilike("first_name", newFirstName.trim())
         .ilike("last_name", newLastName.trim())
         .order("created_at", { ascending: false })
         .limit(1);

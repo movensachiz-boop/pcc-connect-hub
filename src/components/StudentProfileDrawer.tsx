@@ -17,7 +17,7 @@ const PURPLE_DARK = "#4c1d95";
 
 const METHODS = ["Cash", "Bank Deposit", "EcoCash", "Bank Transfer", "Cheque"];
 
-function PaymentsPanel({ studentId, studentName }: { studentId: string; studentName: string }) {
+function PaymentsPanel({ studentId, studentName, termId }: { studentId: string; studentName: string; termId?: string }) {
   const { toast } = useToast();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,16 +30,18 @@ function PaymentsPanel({ studentId, studentName }: { studentId: string; studentN
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase
+    let query = supabase
       .from("payments")
       .select("id, amount, method, status, receipt_number, paynow_reference, description, created_at")
       .eq("student_profile_id", studentId)
       .order("created_at", { ascending: false });
+    if (termId) query = query.eq("term_id", termId);
+    const { data } = await query;
     setRows(data || []);
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, [studentId]);
+  useEffect(() => { load(); }, [studentId, termId]);
 
   const totalPaid = rows.filter(r => r.status === "paid" || r.status === "completed").reduce((s, r) => s + Number(r.amount || 0), 0);
 
@@ -73,7 +75,7 @@ function PaymentsPanel({ studentId, studentName }: { studentId: string; studentN
             Total paid: <b className="text-foreground">${totalPaid.toFixed(2)}</b>
           </span>
         </div>
-        <Button size="sm" onClick={() => setShowForm(v => !v)} className="gap-1 text-white rounded-full"
+        <Button disabled={!!termId} size="sm" onClick={() => setShowForm(v => !v)} className="gap-1 text-white rounded-full"
                 style={{ background: `linear-gradient(135deg, ${PURPLE}, ${PURPLE_DARK})` }}>
           <Plus size={14} /> {showForm ? "Close" : "Record Payment"}
         </Button>
@@ -154,6 +156,8 @@ interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   studentId: string | null;
+  archivedStudent?: any;
+  termId?: string;
 }
 
 const SECTIONS: { title: string; fields: { k: string; label: string; area?: boolean; type?: string }[] }[] = [
@@ -205,7 +209,7 @@ const SECTIONS: { title: string; fields: { k: string; label: string; area?: bool
   ]},
 ];
 
-const StudentProfileDrawer = ({ open, onOpenChange, studentId }: Props) => {
+const StudentProfileDrawer = ({ open, onOpenChange, studentId, archivedStudent, termId }: Props) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -218,17 +222,17 @@ const StudentProfileDrawer = ({ open, onOpenChange, studentId }: Props) => {
     setEditing(false);
     setLoading(true);
     (async () => {
-      const { data } = await supabase.from("profiles").select("*").eq("id", studentId).maybeSingle();
+      const data = archivedStudent || (await supabase.from("profiles").select("*").eq("id", studentId).maybeSingle()).data;
       setData(data);
       const d: Record<string, string> = {};
       SECTIONS.forEach(s => s.fields.forEach(f => { d[f.k] = (data as any)?.[f.k] ?? ""; }));
       setDraft(d);
       setLoading(false);
     })();
-  }, [open, studentId]);
+  }, [open, studentId, archivedStudent]);
 
   const save = async () => {
-    if (!studentId || !data) return;
+    if (!studentId || !data || archivedStudent) return;
     setSaving(true);
     const changes: Record<string, { from: any; to: any }> = {};
     const payload: any = {};
@@ -318,11 +322,12 @@ const StudentProfileDrawer = ({ open, onOpenChange, studentId }: Props) => {
               fullName={fullName}
               initials={initials}
               onEdit={() => setEditing(true)}
+              readOnly={!!archivedStudent}
               compact
               logoUrl={pccLogo}
               nameColor="text-white"
             />
-            <PaymentsPanel studentId={studentId!} studentName={fullName} />
+            {studentId && <PaymentsPanel studentId={studentId} studentName={fullName} termId={termId} />}
           </>
         )}
       </SheetContent>

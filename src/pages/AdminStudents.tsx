@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Search, UserPlus, KeyRound, Loader2, Camera, Upload, X, Check, Send, CreditCard, ImagePlus, Users, Printer, Download, Pencil, ArrowRightLeft, Trash2, Eye } from "lucide-react";
 import AcademicTermSelect from "@/components/AcademicTermSelect";
+import BulkStudentInvoices from "@/components/BulkStudentInvoices";
 import StudentProfileDrawer from "@/components/StudentProfileDrawer";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -742,6 +743,7 @@ const AdminStudents = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <h2 className="text-2xl font-bold text-foreground">Student Management</h2>
           <div className="flex flex-wrap gap-2">
+            <BulkStudentInvoices terms={terms} />
             <Button variant="outline" className="gap-2" disabled={historical || !selectedStudentTerm?.is_current} onClick={() => setResetOpen(true)}>
               <KeyRound size={16} /> Reset Password
             </Button>

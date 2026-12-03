@@ -100,11 +100,12 @@ export default StudentProfile;
 
 // -------- Shared attractive view --------
 export const ProfileView = ({
-  p, fullName, initials, onEdit, onPhoto, uploading, compact = false, logoUrl, nameColor,
+  p, fullName, initials, onEdit, onPhoto, uploading, compact = false, logoUrl, nameColor, readOnly = false,
 }: {
   p: any; fullName: string; initials: string;
   onEdit: () => void; onPhoto?: () => void; uploading?: boolean; compact?: boolean;
   logoUrl?: string; nameColor?: string;
+  readOnly?: boolean;
 }) => {
   const InfoRow = ({ icon: Icon, label, value }: any) => (
     <div className="flex items-start gap-3 py-3 group">
@@ -226,6 +227,7 @@ export const ProfileView = ({
 
           <div className="md:pb-3 flex md:block justify-center">
             <Button
+              disabled={readOnly}
               onClick={onEdit}
               className="gap-2 text-white hover:opacity-90 rounded-full px-5 h-11 font-semibold shadow-lg"
               style={{ background: `linear-gradient(135deg, ${PURPLE}, ${PURPLE_DARK})` }}

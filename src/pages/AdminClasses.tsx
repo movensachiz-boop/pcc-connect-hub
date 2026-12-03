@@ -35,7 +35,7 @@ export default function AdminClasses() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('form, stream, gender')
+        .select('form, stream, gender').is('removed_from_register_at', null)
         .not('form', 'is', null)
         .not('stream', 'is', null);
       if (error) throw error;
@@ -118,7 +118,7 @@ export default function AdminClasses() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('form, stream, gender')
+        .select('form, stream, gender').is('removed_from_register_at', null)
         .not('form', 'is', null)
         .not('stream', 'is', null);
       if (error) throw error;

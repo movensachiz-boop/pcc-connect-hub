@@ -1,4 +1,5 @@
 # Project rules
+- Generate student invoices from preserved source-term records without changing enrolment; invoice numbers are deterministic per billing year, term and registration, and only the enrolment Fees row is billed.
 - Preserve term-specific student JSON snapshots and fee assessments at rollover; remove students from the active register without deleting profiles or cascading financial/academic history.
 - Use `academicHistory.ts` for paginated historical student reads and `AcademicTermSelect` for year-grouped term selection, so historical lists and documents share the same identities.
 - Bank transaction display and search rules live in `src/lib/bankTransactions.ts`, shared with focused tests, so bank-only filtering and registration matching stay consistent.
