@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
 import { SchoolConfig, Subject, Teacher, SchoolClass, Timetable, TimetableSlot, TimetableConflict, DayOfWeek } from '@/types/school';
 import { defaultConfig, defaultSubjects, generateDefaultClasses, generateDefaultTeachers, DAYS } from '@/data/defaults';
 import { v4 } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
+import { DeletedClass, ClassIdentity, isClassDeleted, parseLegacyDeletedId, toDeletedClass } from '@/lib/deletedClasses';
 
 interface TimetableContextType {
   config: SchoolConfig;
@@ -12,6 +14,10 @@ interface TimetableContextType {
   setTeachers: (teachers: Teacher[]) => void;
   classes: SchoolClass[];
   setClasses: (classes: SchoolClass[]) => void;
+  deletedClasses: DeletedClass[];
+  /** Deletes a class for every device. Resolves false when it could only be saved on this device. */
+  deleteClass: (cls: SchoolClass) => Promise<boolean>;
+  restoreClass: (cls: ClassIdentity) => Promise<void>;
   timetable: Timetable | null;
   generateTimetable: () => void;
   updateSlot: (slotId: string, updates: Partial<TimetableSlot>, combinedClassIds?: string[]) => void;
@@ -30,13 +36,68 @@ export function TimetableProvider({ children }: { children: React.ReactNode }) {
   const [config, _setConfig] = useState<SchoolConfig>(() => loadLS('tt_config', defaultConfig));
   const [subjects, _setSubjects] = useState<Subject[]>(() => loadLS('tt_subjects', defaultSubjects));
   const [teachers, _setTeachers] = useState<Teacher[]>(() => loadLS('tt_teachers', generateDefaultTeachers()));
-  const [classes, _setClasses] = useState<SchoolClass[]>(() => loadLS('tt_classes', generateDefaultClasses()));
+  const [allClasses, _setClasses] = useState<SchoolClass[]>(() => loadLS('tt_classes', generateDefaultClasses()));
+  const [deletedClasses, _setDeletedClasses] = useState<DeletedClass[]>(() => loadLS('tt_deleted_classes_shared', []));
+  // Deleted classes are hidden from every screen, whatever a device has stored.
+  const classes = useMemo(() => allClasses.filter(c => !isClassDeleted(deletedClasses, c)), [allClasses, deletedClasses]);
   const [timetable, setTimetable] = useState<Timetable | null>(() => loadLS<Timetable | null>('tt_timetable', null));
 
   const setConfig = (v: SchoolConfig) => { _setConfig(v); try { localStorage.setItem('tt_config', JSON.stringify(v)); } catch {} };
   const setSubjects = (v: Subject[]) => { _setSubjects(v); try { localStorage.setItem('tt_subjects', JSON.stringify(v)); } catch {} };
   const setTeachers = (v: Teacher[]) => { _setTeachers(v); try { localStorage.setItem('tt_teachers', JSON.stringify(v)); } catch {} };
   const setClasses = (v: SchoolClass[]) => { _setClasses(v); try { localStorage.setItem('tt_classes', JSON.stringify(v)); } catch {} };
+  const setDeletedClasses = (v: DeletedClass[]) => { _setDeletedClasses(v); try { localStorage.setItem('tt_deleted_classes_shared', JSON.stringify(v)); } catch {} };
+
+  const loadDeletedClasses = useCallback(async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const { data, error } = await supabase.from('deleted_classes').select('form, stream');
+      if (error) return;
+      let list: DeletedClass[] = data || [];
+      // Carry over deletions an older version remembered on this device only.
+      const legacy = loadLS<string[]>('tt_deleted_classes', [])
+        .map(parseLegacyDeletedId)
+        .filter((d): d is DeletedClass => !!d && !list.some(x => x.form === d.form && x.stream === d.stream));
+      if (legacy.length > 0) {
+        const { error: saveError } = await supabase.from('deleted_classes')
+          .upsert(legacy.map(d => ({ ...d, deleted_by: session.user.id })), { onConflict: 'form,stream', ignoreDuplicates: true });
+        if (!saveError) { try { localStorage.removeItem('tt_deleted_classes'); } catch {} }
+        list = [...list, ...legacy];
+      }
+      setDeletedClasses(list);
+    } catch { /* offline: keep the last known list */ }
+  }, []);
+
+  useEffect(() => {
+    loadDeletedClasses();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_IN') setTimeout(loadDeletedClasses, 0);
+    });
+    window.addEventListener('focus', loadDeletedClasses);
+    return () => { subscription.unsubscribe(); window.removeEventListener('focus', loadDeletedClasses); };
+  }, [loadDeletedClasses]);
+
+  const deleteClass = async (cls: SchoolClass): Promise<boolean> => {
+    const entry = toDeletedClass(cls);
+    setDeletedClasses([...deletedClasses.filter(d => !(d.form === entry.form && d.stream === entry.stream)), entry]);
+    setClasses(allClasses.filter(c => c.id !== cls.id));
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const { error } = await supabase.from('deleted_classes')
+        .upsert({ ...entry, deleted_by: session?.user.id ?? null }, { onConflict: 'form,stream', ignoreDuplicates: true });
+      return !error;
+    } catch { return false; }
+  };
+
+  const restoreClass = async (cls: ClassIdentity) => {
+    const matches = deletedClasses.filter(d => isClassDeleted([d], cls));
+    if (matches.length === 0) return;
+    setDeletedClasses(deletedClasses.filter(d => !matches.includes(d)));
+    for (const d of matches) {
+      await supabase.from('deleted_classes').delete().eq('form', d.form).eq('stream', d.stream);
+    }
+  };
 
   // Strict sync: each class's subjectIds = exactly the subjects that have a teacher
   // registered to teach that class. Subjects with no assigned teacher are removed.
@@ -561,7 +622,7 @@ export function TimetableProvider({ children }: { children: React.ReactNode }) {
   return (
     <TimetableContext.Provider value={{
       config, setConfig, subjects, setSubjects, teachers, setTeachers,
-      classes, setClasses, timetable, generateTimetable, updateSlot,
+      classes, setClasses, deletedClasses, deleteClass, restoreClass, timetable, generateTimetable, updateSlot,
     }}>
       {children}
     </TimetableContext.Provider>

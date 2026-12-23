@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useTimetable } from '@/context/TimetableContext';
 import { SchoolClass, FormLevel, LearningArea } from '@/types/school';
@@ -14,16 +14,11 @@ import { supabase } from '@/integrations/supabase/client';
 import ClassNameEditor from '@/components/ClassNameEditor';
 import { formatClass } from '@/lib/normalize';
 import { useClassNames } from '@/context/ClassNamesContext';
+import { isClassDeleted } from '@/lib/deletedClasses';
 
 const FORMS: FormLevel[] = [1, 2, 3, 4, 5, 6];
 const LEARNING_AREAS: LearningArea[] = ['Sciences', 'Commercials', 'Arts'];
 
-// Classes the user deleted on purpose. They are remembered so the list is never
-// refilled from the student register behind the user's back.
-const DELETED_KEY = 'tt_deleted_classes';
-const deletedKey = (id: string) => id.trim().toLowerCase();
-const loadDeleted = (): string[] => { try { return JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'); } catch { return []; } };
-const saveDeleted = (ids: string[]) => { try { localStorage.setItem(DELETED_KEY, JSON.stringify(ids)); } catch { /* storage unavailable */ } };
 const sameText = (a?: string | null, b?: string | null) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
 
 interface ClassFormState {
@@ -32,13 +27,14 @@ interface ClassFormState {
 
 export default function AdminClasses() {
   const { refresh: refreshNames } = useClassNames();
-  const { classes, setClasses, subjects } = useTimetable();
+  const { classes, setClasses, subjects, deletedClasses, deleteClass, restoreClass } = useTimetable();
+  // Latest list, so a count that finishes loading late never puts a deleted class back.
+  const classesRef = useRef(classes);
+  classesRef.current = classes;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ClassFormState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SchoolClass | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [deletedIds, setDeletedIds] = useState<string[]>(loadDeleted);
-  const isDeleted = (id: string) => deletedIds.includes(deletedKey(id));
   const [studentCounts, setStudentCounts] = useState<Record<string, { total: number; male: number; female: number }>>({});
 
   const loadCounts = async () => {
@@ -80,9 +76,10 @@ export default function AdminClasses() {
       setStudentCounts(counts);
 
       // Auto-create label entries for any registered classes not yet in the list
-      const toAdd = Object.entries(missing).filter(([id]) => !classes.some(c => c.id === id) && !isDeleted(id));
+      const latest = classesRef.current;
+      const toAdd = Object.entries(missing).filter(([id, info]) => !latest.some(c => c.id === id) && !isClassDeleted(deletedClasses, info));
       if (toAdd.length > 0) {
-        const newClasses = [...classes];
+        const newClasses = [...latest];
         for (const [id, info] of toAdd) {
           const isUpper = info.form >= 5;
           let classSubjects: string[];
@@ -104,7 +101,7 @@ export default function AdminClasses() {
     } catch (e) { /* ignore */ }
   };
 
-  useEffect(() => { loadCounts(); }, [classes, deletedIds]);
+  useEffect(() => { loadCounts(); }, [classes, deletedClasses]);
 
   // Valid class definitions matching the timetable defaults exactly
   const VALID_LOWER_STREAMS = ['G1', 'G2', 'G22', 'Blue']; // Forms 1-4
@@ -149,7 +146,7 @@ export default function AdminClasses() {
       }
 
       let added = 0;
-      const newClasses = [...classes];
+      const newClasses = [...classesRef.current];
       const newCounts: Record<string, { total: number; male: number; female: number }> = {};
 
       // Re-scan with gender
@@ -165,7 +162,7 @@ export default function AdminClasses() {
       }
 
       for (const [key, info] of Object.entries(counts)) {
-        if (!newClasses.some(c => c.id === key) && !isDeleted(key)) {
+        if (!newClasses.some(c => c.id === key) && !isClassDeleted(deletedClasses, info)) {
           const isUpper = info.form >= 5;
           const area = isUpper ? VALID_UPPER_AREAS.find(a => a === info.stream) : undefined;
 
@@ -244,19 +241,18 @@ export default function AdminClasses() {
     if (classes.some(c => c.id === classId && c.id !== editing.id)) { toast.error(`Class ${classId} already exists`); return; }
     const updated: SchoolClass = { id: classId, form: editing.form, stream: newStream, learningArea: editing.form >= 5 ? editing.learningArea : undefined, subjectIds: editing.subjectIds };
     // Adding a class again on purpose lifts its earlier deletion.
-    const stillDeleted = deletedIds.filter(id => id !== deletedKey(classId));
-    setDeletedIds(stillDeleted); saveDeleted(stillDeleted);
+    await restoreClass(updated);
     setClasses([...classes, updated]); toast.success('Class added');
     closeDialog();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    const nextDeleted = [...new Set([...deletedIds, deletedKey(deleteTarget.id)])];
-    setDeletedIds(nextDeleted); saveDeleted(nextDeleted);
-    setClasses(classes.filter(c => c.id !== deleteTarget.id));
-    toast.success(`Class ${deleteTarget.id} deleted permanently`);
+    const target = deleteTarget;
     setDeleteTarget(null);
+    const saved = await deleteClass(target);
+    if (saved) toast.success(`Class ${target.id} deleted permanently`);
+    else toast.warning(`Class ${target.id} was deleted on this device only. Check your connection and delete it again so it is removed everywhere.`);
   };
 
   const subjectsForForm = (form: FormLevel) => subjects.filter(s => s.forms.includes(form));

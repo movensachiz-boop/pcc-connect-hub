@@ -523,6 +523,28 @@ export type Database = {
           },
         ]
       }
+      deleted_classes: {
+        Row: {
+          created_at: string
+          deleted_by: string | null
+          form: string
+          stream: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_by?: string | null
+          form: string
+          stream: string
+        }
+        Update: {
+          created_at?: string
+          deleted_by?: string | null
+          form?: string
+          stream?: string
+        }
+        Relationships: []
+      }
       device_sessions: {
         Row: {
           created_at: string
