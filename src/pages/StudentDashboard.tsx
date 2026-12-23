@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DollarSign, CreditCard, AlertTriangle, Bell, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { termFeeTotal } from "@/lib/feeRules";
+import { PaidForBadge, useShopPayments } from "@/components/ShopPaymentsTable";
 
 const announcements = [
   { title: "Term 2 Exam Timetable Released", date: "Mar 28, 2025", priority: "high" },
@@ -64,28 +66,7 @@ const StudentDashboard = () => {
           .eq("is_active", true);
 
         if (feeItems) {
-          const formNum = prof.form;
-          const stream = prof.stream || "";
-          const studentGender = prof.gender === "female" ? "girls" : "boys";
-          const isBeginner = prof.is_beginner;
-          const learningArea = ["Sciences", "Commercials", "Arts"].includes(stream) ? stream : null;
-
-          const applicable = feeItems.filter((item: any) => {
-            // Only include beginner-specific categories (uniforms, books, stationery) for beginners
-            if (item.category !== "fees" && !isBeginner) return false;
-            // Skip beginner_only items for returning students, skip returning_only items for beginners
-            if (item.beginner_only && !isBeginner) return false;
-            if (item.returning_only && isBeginner) return false;
-            if (!item.form_levels.includes(formNum)) return false;
-            // Filter by gender
-            if (item.gender !== "all" && item.gender !== studentGender) return false;
-            if (item.learning_area) {
-              return item.learning_area === learningArea;
-            }
-            return true;
-          });
-
-          const total = applicable.reduce((sum: number, i: any) => sum + Number(i.amount), 0);
+          const total = termFeeTotal(feeItems as any[], prof);
           setTermFees(total);
         }
       }
@@ -117,6 +98,12 @@ const StudentDashboard = () => {
     load();
   }, []);
 
+  const shop = useShopPayments(profile?.id);
+  // Fee payments and uniform/trip payments in one list, each marked with what it paid for.
+  const history = [
+    ...payments.map(p => ({ ...p, paidFor: "School fees" as const })),
+    ...shop.rows.map(r => ({ id: r.id, receipt_number: r.receipt, created_at: r.created_at, amount: r.amount, method: r.method, status: r.status, paidFor: r.type })),
+  ].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10);
   const outstanding = Math.max(0, termFees - totalPaid);
 
   return (
@@ -149,6 +136,7 @@ const StudentDashboard = () => {
                   <TableRow className="bg-secondary">
                     <TableHead>Receipt</TableHead>
                     <TableHead>Date</TableHead>
+                    <TableHead>Paid for</TableHead>
                     <TableHead>Amount</TableHead>
                     <TableHead>Method</TableHead>
                     <TableHead>Status</TableHead>
@@ -156,14 +144,15 @@ const StudentDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {payments.length === 0 ? (
+                  {history.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">No payments recorded yet</TableCell>
+                      <TableCell colSpan={7} className="text-center py-6 text-muted-foreground">No payments recorded yet</TableCell>
                     </TableRow>
-                  ) : payments.map((p) => (
+                  ) : history.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.receipt_number || "—"}</TableCell>
                       <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell><PaidForBadge type={p.paidFor} /></TableCell>
                       <TableCell>${p.amount}</TableCell>
                       <TableCell className="capitalize">{p.method}</TableCell>
                       <TableCell>
@@ -172,7 +161,7 @@ const StudentDashboard = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {(p.status === "paid" || p.status === "completed") && (
+                        {p.paidFor === "School fees" && (p.status === "paid" || p.status === "completed") && (
                           <Button variant="ghost" size="icon"><Download size={16} /></Button>
                         )}
                       </TableCell>

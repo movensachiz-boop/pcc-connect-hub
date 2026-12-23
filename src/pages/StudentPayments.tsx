@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { formatClass, titleCaseName } from "@/lib/normalize";
 import DashboardLayout from "@/components/DashboardLayout";
+import ShopPaymentsTable, { PaidForBadge, useShopPayments } from "@/components/ShopPaymentsTable";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,7 @@ const StudentPayments = () => {
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const shop = useShopPayments(profile?.id);
   const [loading, setLoading] = useState(true);
   const [payDialogOpen, setPayDialogOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("ecocash");
@@ -310,7 +312,7 @@ const StudentPayments = () => {
         {/* Payment History */}
         <Card className="shadow-card">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Payment History</CardTitle>
+            <CardTitle className="text-base">School Fees Payments</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {loading ? (
@@ -323,6 +325,7 @@ const StudentPayments = () => {
                   <TableRow className="bg-secondary">
                     <TableHead>Receipt</TableHead>
                     <TableHead>Date</TableHead>
+                    <TableHead>Paid for</TableHead>
                     <TableHead>Amount</TableHead>
                     <TableHead>Method</TableHead>
                     <TableHead>Status</TableHead>
@@ -334,6 +337,7 @@ const StudentPayments = () => {
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.receipt_number || "—"}</TableCell>
                       <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell><PaidForBadge type="School fees" /></TableCell>
                       <TableCell>${p.amount.toFixed(2)}</TableCell>
                       <TableCell>{p.method}</TableCell>
                       <TableCell>
@@ -356,6 +360,19 @@ const StudentPayments = () => {
                 </TableBody>
               </Table>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Uniform and trip payments are kept apart from school fees */}
+        <Card className="shadow-card">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Uniforms &amp; Trip Payments</CardTitle>
+            <CardDescription>
+              Total paid: ${shop.total.toFixed(2)} · These are separate from school fees and do not reduce your fees balance.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <ShopPaymentsTable rows={shop.rows} error={shop.error} />
           </CardContent>
         </Card>
       </div>

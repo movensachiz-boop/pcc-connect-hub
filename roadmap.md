@@ -18,3 +18,8 @@
 - [x] Add search by name, registration number, bank reference and receipt, and automatic refresh.
 - [x] Verify filtering and matching (five tests passed; build OK).
 - [x] Verify signed-in access using a temporary administrator; live bank learner lookup returned the edited class name.
+# Fee corrections, uniform payments and classes (Dec 2026)
+- [x] Fees: Form 1 $345, Form 2 $270, Form 3/4 Gold $285 (others $270), Form 5/6 Arts and Commercials $275, Sciences $285.
+- [x] Show bank uniform and trip payments in student payment history, marked apart from school fees.
+- [x] Rename Form 3 Gold, Yellow, Blue and Green to Lithium, Platinum, Silver and Emerald.
+- [x] Deleted classes stay deleted instead of being refilled from the register.

@@ -18,6 +18,14 @@ import { useClassNames } from '@/context/ClassNamesContext';
 const FORMS: FormLevel[] = [1, 2, 3, 4, 5, 6];
 const LEARNING_AREAS: LearningArea[] = ['Sciences', 'Commercials', 'Arts'];
 
+// Classes the user deleted on purpose. They are remembered so the list is never
+// refilled from the student register behind the user's back.
+const DELETED_KEY = 'tt_deleted_classes';
+const deletedKey = (id: string) => id.trim().toLowerCase();
+const loadDeleted = (): string[] => { try { return JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'); } catch { return []; } };
+const saveDeleted = (ids: string[]) => { try { localStorage.setItem(DELETED_KEY, JSON.stringify(ids)); } catch { /* storage unavailable */ } };
+const sameText = (a?: string | null, b?: string | null) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+
 interface ClassFormState {
   id: string; form: FormLevel; stream: string; learningArea?: LearningArea; subjectIds: string[]; displayName?: string;
 }
@@ -29,6 +37,8 @@ export default function AdminClasses() {
   const [editing, setEditing] = useState<ClassFormState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SchoolClass | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [deletedIds, setDeletedIds] = useState<string[]>(loadDeleted);
+  const isDeleted = (id: string) => deletedIds.includes(deletedKey(id));
   const [studentCounts, setStudentCounts] = useState<Record<string, { total: number; male: number; female: number }>>({});
 
   const loadCounts = async () => {
@@ -45,7 +55,7 @@ export default function AdminClasses() {
         const formNum = parseInt(row.form!, 10);
         if (isNaN(formNum) || formNum < 1 || formNum > 6) continue;
         const matched = classes.find(c =>
-          c.form === formNum && (c.stream === row.stream || c.learningArea === row.stream)
+          c.form === formNum && (sameText(c.stream, row.stream) || sameText(c.learningArea, row.stream))
         );
         let classId: string;
         if (matched) {
@@ -70,7 +80,7 @@ export default function AdminClasses() {
       setStudentCounts(counts);
 
       // Auto-create label entries for any registered classes not yet in the list
-      const toAdd = Object.entries(missing).filter(([id]) => !classes.some(c => c.id === id));
+      const toAdd = Object.entries(missing).filter(([id]) => !classes.some(c => c.id === id) && !isDeleted(id));
       if (toAdd.length > 0) {
         const newClasses = [...classes];
         for (const [id, info] of toAdd) {
@@ -94,7 +104,7 @@ export default function AdminClasses() {
     } catch (e) { /* ignore */ }
   };
 
-  useEffect(() => { loadCounts(); }, [classes]);
+  useEffect(() => { loadCounts(); }, [classes, deletedIds]);
 
   // Valid class definitions matching the timetable defaults exactly
   const VALID_LOWER_STREAMS = ['G1', 'G2', 'G22', 'Blue']; // Forms 1-4
@@ -155,7 +165,7 @@ export default function AdminClasses() {
       }
 
       for (const [key, info] of Object.entries(counts)) {
-        if (!newClasses.some(c => c.id === key)) {
+        if (!newClasses.some(c => c.id === key) && !isDeleted(key)) {
           const isUpper = info.form >= 5;
           const area = isUpper ? VALID_UPPER_AREAS.find(a => a === info.stream) : undefined;
 
@@ -233,14 +243,19 @@ export default function AdminClasses() {
     const classId = `${editing.form}${newStream}`;
     if (classes.some(c => c.id === classId && c.id !== editing.id)) { toast.error(`Class ${classId} already exists`); return; }
     const updated: SchoolClass = { id: classId, form: editing.form, stream: newStream, learningArea: editing.form >= 5 ? editing.learningArea : undefined, subjectIds: editing.subjectIds };
+    // Adding a class again on purpose lifts its earlier deletion.
+    const stillDeleted = deletedIds.filter(id => id !== deletedKey(classId));
+    setDeletedIds(stillDeleted); saveDeleted(stillDeleted);
     setClasses([...classes, updated]); toast.success('Class added');
     closeDialog();
   };
 
   const handleDelete = () => {
     if (!deleteTarget) return;
+    const nextDeleted = [...new Set([...deletedIds, deletedKey(deleteTarget.id)])];
+    setDeletedIds(nextDeleted); saveDeleted(nextDeleted);
     setClasses(classes.filter(c => c.id !== deleteTarget.id));
-    toast.success(`Class ${deleteTarget.id} removed`);
+    toast.success(`Class ${deleteTarget.id} deleted permanently`);
     setDeleteTarget(null);
   };
 
@@ -366,7 +381,10 @@ export default function AdminClasses() {
         <Dialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
           <DialogContent className="max-w-sm">
             <DialogHeader><DialogTitle>Delete Class</DialogTitle></DialogHeader>
-            <p className="text-sm text-muted-foreground">Are you sure you want to remove <span className="font-semibold text-foreground">{deleteTarget?.id}</span>?</p>
+            <p className="text-sm text-muted-foreground">Are you sure you want to permanently delete <span className="font-semibold text-foreground">{deleteTarget ? formatClass({ form: String(deleteTarget.form), stream: deleteTarget.learningArea ?? deleteTarget.stream }) : ''}</span>? It will not come back unless you add it again.</p>
+            {deleteTarget && studentCounts[deleteTarget.id]?.total > 0 && (
+              <p className="text-sm text-destructive">{studentCounts[deleteTarget.id].total} student(s) are still registered in this class. They stay on the register — move them to another class from Students.</p>
+            )}
             <DialogFooter>
               <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
               <Button variant="destructive" onClick={handleDelete}><Trash2 className="w-4 h-4 mr-1" /> Delete</Button>

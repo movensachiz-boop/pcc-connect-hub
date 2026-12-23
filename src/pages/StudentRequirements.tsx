@@ -56,21 +56,30 @@ export default function StudentRequirements() {
   const filtered = items.filter(item => {
     if (!item.form_levels.includes(selectedForm)) return false;
     if (isUpperForm && item.learning_area && selectedArea !== "all" && item.learning_area !== selectedArea) return false;
-    if (!isUpperForm && item.learning_area) return false;
     return true;
   });
 
   const byCategory = (cat: string, gender?: string) =>
     filtered.filter(i => i.category === cat && (gender ? (i.gender === gender || i.gender === "all") : true));
 
-  const totalFees = byCategory("fees").reduce((sum, i) => sum + i.amount, 0);
+  // Fees every class pays, plus fees only one stream or learning area pays (Gold, Sciences, …).
+  const feeItems = byCategory("fees");
+  const baseFees = feeItems.filter(i => !i.learning_area).reduce((sum, i) => sum + Number(i.amount), 0);
+  const areaFees = new Map<string, number>();
+  feeItems.filter(i => i.learning_area).forEach(i => areaFees.set(i.learning_area!, (areaFees.get(i.learning_area!) || 0) + Number(i.amount)));
+  const classTotals = [...areaFees.values()].map(v => baseFees + v);
+  // Forms 1-4 have classes without a stream fee, so the base amount is one of the possible totals.
+  if (!isUpperForm || classTotals.length === 0) classTotals.push(baseFees);
+  const lowest = Math.min(...classTotals), highest = Math.max(...classTotals);
+  const totalFees = lowest === highest ? `${lowest}` : `${lowest} – US$${highest}`;
+  const feeNote = lowest === highest ? "" : [...areaFees.entries()].map(([area, v]) => `${area}: US$${baseFees + v}`).join(" · ") + (isUpperForm ? "" : ` · other classes: US$${baseFees}`);
 
   const renderItems = (catItems: FeeItem[]) => (
     <div className="space-y-2">
       {catItems.map(item => (
         <div key={item.id} className="flex justify-between items-center py-2 px-3 rounded-lg bg-muted/50">
           <div>
-            <span className="font-medium text-sm">{item.item_name}</span>
+            <span className="font-medium text-sm">{item.item_name}{item.learning_area ? ` (${item.learning_area})` : ""}</span>
             {item.gender !== "all" && (
               <Badge variant="outline" className="ml-2 text-xs capitalize">{item.gender}</Badge>
             )}
@@ -124,6 +133,7 @@ export default function StudentRequirements() {
             <div>
               <p className="text-sm text-muted-foreground">Total Fees for Form {selectedForm}{isUpperForm && selectedArea !== "all" ? ` (${selectedArea})` : ""}</p>
               <p className="text-2xl font-bold text-foreground">US${totalFees}</p>
+              {feeNote && <p className="text-xs text-muted-foreground">{feeNote}</p>}
             </div>
           </CardContent>
         </Card>

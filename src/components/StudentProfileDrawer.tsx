@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import pccLogo from "@/assets/pcc-logo.png";
 import { logActivity } from "@/lib/activityLog";
 import { ProfileView } from "@/pages/StudentProfile";
+import ShopPaymentsTable, { useShopPayments } from "@/components/ShopPaymentsTable";
 
 const PURPLE = "#7c3aed";
 const PURPLE_DARK = "#4c1d95";
@@ -27,6 +28,7 @@ function PaymentsPanel({ studentId, studentName, termId }: { studentId: string; 
   const [method, setMethod] = useState("Cash");
   const [reference, setReference] = useState("");
   const [description, setDescription] = useState("");
+  const shop = useShopPayments(studentId, termId);
 
   const load = async () => {
     setLoading(true);
@@ -148,6 +150,17 @@ function PaymentsPanel({ studentId, studentName, termId }: { studentId: string; 
           </table>
         </div>
       )}
+
+      <div className="mt-6 pt-4 border-t">
+        <div className="flex items-center gap-2 mb-2">
+          <Receipt size={18} style={{ color: PURPLE_DARK }} />
+          <h4 className="font-bold text-[15px]" style={{ color: PURPLE_DARK }}>Uniforms &amp; Trip Payments</h4>
+          <span className="text-xs text-muted-foreground ml-2">
+            Total paid: <b className="text-foreground">${shop.total.toFixed(2)}</b> · not counted in fees
+          </span>
+        </div>
+        <ShopPaymentsTable rows={shop.rows} error={shop.error} />
+      </div>
     </Card>
   );
 }

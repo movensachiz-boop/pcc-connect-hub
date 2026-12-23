@@ -30,7 +30,7 @@ interface FeeItem {
 const CATEGORIES = ["fees", "uniforms", "books", "stationery"];
 const GENDERS = ["all", "boys", "girls"];
 const FORM_OPTIONS = ["1", "2", "3", "4", "5", "6"];
-const LEARNING_AREAS = ["Sciences", "Commercials", "Arts"];
+const LEARNING_AREAS = ["Sciences", "Commercials", "Arts", "Gold"];
 
 export default function AdminFees() {
   const [items, setItems] = useState<FeeItem[]>([]);
@@ -231,7 +231,7 @@ export default function AdminFees() {
               </div>
             </div>
             <div>
-              <Label>Learning Area (A-Level only)</Label>
+              <Label>Stream / Learning Area (only this class pays)</Label>
               <Select value={form.learning_area} onValueChange={v => setForm(p => ({ ...p, learning_area: v === "none" ? "" : v }))}>
                 <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
                 <SelectContent>
