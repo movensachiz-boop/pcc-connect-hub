@@ -1931,6 +1931,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_class_from_term: {
+        Args: {
+          _form: string
+          _new_form: string
+          _new_stream: string
+          _stream: string
+          _term_id: string
+        }
+        Returns: {
+          imported: number
+          skipped: number
+        }[]
+      }
       remove_students_from_register: {
         Args: { _student_ids: string[]; _term_id: string }
         Returns: number

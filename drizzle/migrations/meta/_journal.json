@@ -64,6 +64,13 @@
       "when": 1798021106986,
       "tag": "0008_shared_deleted_classes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798295131291,
+      "tag": "0009_import_class_from_term",
+      "breakpoints": true
     }
   ]
 }

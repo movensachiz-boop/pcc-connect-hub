@@ -22,6 +22,8 @@ interface TimetableContextType {
   registeredClasses: RegisteredClass[];
   /** Streams a class picker may offer for a form; deleted classes are left out. */
   streamsForForm: (form: string | number) => string[];
+  /** Reloads deleted and registered classes after the register changes. */
+  refreshClasses: () => Promise<void>;
   timetable: Timetable | null;
   generateTimetable: () => void;
   updateSlot: (slotId: string, updates: Partial<TimetableSlot>, combinedClassIds?: string[]) => void;
@@ -649,7 +651,7 @@ export function TimetableProvider({ children }: { children: React.ReactNode }) {
   return (
     <TimetableContext.Provider value={{
       config, setConfig, subjects, setSubjects, teachers, setTeachers,
-      classes, setClasses, deletedClasses, deleteClass, restoreClass, registeredClasses, streamsForForm, timetable, generateTimetable, updateSlot,
+      classes, setClasses, deletedClasses, deleteClass, restoreClass, registeredClasses, streamsForForm, refreshClasses: loadDeletedClasses, timetable, generateTimetable, updateSlot,
     }}>
       {children}
     </TimetableContext.Provider>

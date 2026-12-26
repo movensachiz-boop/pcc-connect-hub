@@ -3,6 +3,7 @@ export type { ClassDisplayName } from '../../supabase/functions/_shared/classDis
 
 let names: ClassDisplayName[] = [];
 export function setClassDisplayNames(rows: ClassDisplayName[]) { names = rows; }
+export function getClassDisplayNames(): ClassDisplayName[] { return names; }
 export function resolveClassName(form: string | number | null | undefined, stream: string | null | undefined, fallback: string): string {
   return resolveDisplayName(names, form, stream, fallback);
 }

@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Pencil, Trash2, School, Check, RefreshCw, Users } from 'lucide-react';
+import { Plus, Pencil, Trash2, School, Check, RefreshCw, Users, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import ClassNameEditor from '@/components/ClassNameEditor';
+import ImportClassDialog from '@/components/ImportClassDialog';
 import { formatClass } from '@/lib/normalize';
 import { useClassNames } from '@/context/ClassNamesContext';
 import { isClassDeleted } from '@/lib/deletedClasses';
@@ -27,7 +28,8 @@ interface ClassFormState {
 
 export default function AdminClasses() {
   const { refresh: refreshNames } = useClassNames();
-  const { classes, setClasses, subjects, deletedClasses, deleteClass, restoreClass } = useTimetable();
+  const { classes, setClasses, subjects, deletedClasses, deleteClass, restoreClass, refreshClasses } = useTimetable();
+  const [importOpen, setImportOpen] = useState(false);
   // Latest list, so a count that finishes loading late never puts a deleted class back.
   const classesRef = useRef(classes);
   classesRef.current = classes;
@@ -269,6 +271,7 @@ export default function AdminClasses() {
             <Button size="sm" variant="outline" onClick={syncFromRegistrations} disabled={syncing}>
               <RefreshCw className={`w-4 h-4 mr-1 ${syncing ? 'animate-spin' : ''}`} /> Sync from Registrations
             </Button>
+            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}><Download className="w-4 h-4 mr-1" /> Import from past term</Button>
             <Button size="sm" onClick={openAdd}><Plus className="w-4 h-4 mr-1" /> Add Class</Button>
           </div>
         </div>
@@ -373,6 +376,8 @@ export default function AdminClasses() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <ImportClassDialog open={importOpen} onOpenChange={setImportOpen} onImported={refreshClasses} />
 
         <Dialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
           <DialogContent className="max-w-sm">
