@@ -156,9 +156,11 @@ export default function AdminTeachers() {
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {t.assignments.map(a => {
                           const subj = subjects.find(s => s.id === a.subjectId);
-                          return a.classIds.length > 0 ? (
+                          // Deleted classes are not listed against a teacher.
+                          const liveIds = a.classIds.filter(id => classes.some(c => c.id === id));
+                          return liveIds.length > 0 ? (
                             <span key={a.subjectId} className="text-[10px] px-1.5 py-0.5 rounded bg-accent/20 text-accent-foreground">
-                              {subj?.code}: {a.classIds.join(', ')}
+                              {subj?.code}: {liveIds.join(', ')}
                             </span>
                           ) : null;
                         })}
