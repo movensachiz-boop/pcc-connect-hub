@@ -27,3 +27,23 @@ describe('deleted classes stay deleted', () => {
     expect(parseLegacyDeletedId('nonsense')).toBeNull();
   });
 });
+
+import { activeStreamsForForm } from '@/lib/deletedClasses';
+
+describe('class pickers never offer a deleted class', () => {
+  const classes = [{ form: 1, stream: 'G1' }, { form: 1, stream: 'G22' }, { form: 1, stream: 'LETHIUM' }, { form: 5, stream: 'Sciences', learningArea: 'Sciences' }];
+  const registered = [{ form: '1', stream: 'G22' }, { form: '1', stream: 'LETHIUM' }, { form: '1', stream: 'emerald' }, { form: '2', stream: 'Blue' }, { form: '5', stream: 'Sciences' }];
+  const deleted = [toDeletedClass({ form: 1, stream: 'G1' }), toDeletedClass({ form: 1, stream: 'G22' })];
+
+  it('leaves out deleted classes even when students are still registered in them', () => {
+    expect(activeStreamsForForm('1', classes, registered, deleted)).toEqual(['emerald', 'LETHIUM']);
+  });
+
+  it('offers classes that only exist on the register and accepts "Form 2"', () => {
+    expect(activeStreamsForForm('Form 2', classes, registered, deleted)).toEqual(['Blue']);
+  });
+
+  it('lists a Form 5-6 learning area once', () => {
+    expect(activeStreamsForForm(5, classes, registered, [])).toEqual(['Sciences']);
+  });
+});

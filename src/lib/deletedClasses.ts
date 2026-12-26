@@ -27,3 +27,33 @@ export function parseLegacyDeletedId(id: string): DeletedClass | null {
   const m = String(id ?? '').trim().toLowerCase().match(/^([1-6])\s*(.+)$/);
   return m ? { form: m[1], stream: m[2].trim() } : null;
 }
+
+export interface RegisteredClass { form: string | number; stream: string }
+
+/**
+ * Streams a class picker may offer for a form: the classes on the Classes screen
+ * plus the classes students are registered in, without the deleted ones.
+ */
+export function activeStreamsForForm(
+  form: string | number,
+  classes: ClassIdentity[],
+  registered: RegisteredClass[],
+  deleted: DeletedClass[],
+): string[] {
+  const formNumber = (value: string | number) => parseInt(String(value).replace(/\D/g, ''), 10);
+  const fn = formNumber(form);
+  if (!fn) return [];
+  const upper = fn >= 5;
+  const key = (stream: string) => (upper ? norm(stream).charAt(0) : norm(stream));
+  const seen = new Map<string, string>();
+  const add = (stream?: string | null) => {
+    const value = String(stream ?? '').trim();
+    if (!value || isClassDeleted(deleted, { form: fn, stream: value })) return;
+    const k = key(value);
+    // Keep the fullest spelling, e.g. "Sciences" over "S".
+    if (!seen.has(k) || value.length > seen.get(k)!.length) seen.set(k, value);
+  };
+  for (const r of registered) if (formNumber(r.form) === fn) add(r.stream);
+  for (const c of classes) if (formNumber(c.form) === fn && !seen.has(key(String((upper && c.learningArea) || c.stream || '')))) add((upper && c.learningArea) || c.stream);
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+}

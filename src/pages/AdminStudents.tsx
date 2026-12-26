@@ -159,17 +159,8 @@ const AdminStudents = () => {
 
   // Pull live class definitions so any class edits made in Admin → Classes
   // appear here in registration as well.
-  const { classes: schoolClasses } = useTimetable();
-  const streamsForForm = (f: string): string[] => {
-    const fn = parseInt(f);
-    if (!fn) return [];
-    const fromClasses = schoolClasses
-      .filter((c) => c.form === fn)
-      .map((c) => (fn >= 5 ? (c.learningArea || c.stream) : c.stream));
-    const fallback = fn >= 5 ? ["Sciences", "Commercials", "Arts"] : ["G1", "G2", "G22", "Blue"];
-    const merged = Array.from(new Set([...fromClasses, ...fallback])).filter(Boolean);
-    return merged;
-  };
+  // Deleted classes are never offered.
+  const { streamsForForm } = useTimetable();
 
 
   // Reset password form
@@ -1538,10 +1529,10 @@ const AdminStudents = () => {
                   </div>
                   <div className="space-y-2">
                     <Label>To Stream</Label>
-                    <Input value={reassignToStream} onChange={(e) => setReassignToStream(e.target.value)} placeholder="e.g. G2, G22, Blue, Sciences" />
+                    <Input value={reassignToStream} onChange={(e) => setReassignToStream(e.target.value)} placeholder="Type or pick a class below" />
                     {reassignToForm && (
                       <div className="flex flex-wrap gap-1 pt-1">
-                        {(parseInt(reassignToForm) >= 5 ? ["Sciences","Commercials","Arts"] : ["G1","G2","G22","Blue"]).map(s => (
+                        {streamsForForm(reassignToForm).map(s => (
                           <Button key={s} type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setReassignToStream(s)}>{s}</Button>
                         ))}
                       </div>

@@ -5,36 +5,32 @@ import { supabase } from '@/integrations/supabase/client';
 import { useTimetable } from '@/context/TimetableContext';
 import { useClassNames } from '@/context/ClassNamesContext';
 import { formatClass } from '@/lib/normalize';
+import { isClassDeleted } from '@/lib/deletedClasses';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 
 const client: SupabaseClient = supabase;
 export default function ClassNameEditor() {
-  const { classes } = useTimetable();
+  const { classes, registeredClasses, deletedClasses } = useTimetable();
   const { revision, refresh } = useClassNames();
   const [rows, setRows] = useState<{ form: string; stream: string }[]>([]);
   const [editing, setEditing] = useState('');
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
+  // Deleted classes are left out, even while students are still registered in them.
   useEffect(() => {
-    let active = true;
-    void (async () => {
-      const { data, error } = await supabase.from('profiles').select('form, stream');
-      if (error) { toast.error('Could not load registered classes'); return; }
-      const unique = new Map<string, { form: string; stream: string }>();
-      for (const c of classes) {
-        const row = { form: String(c.form), stream: c.learningArea ?? c.stream };
-        unique.set(`${row.form}|${row.stream}`, row);
-      }
-      for (const p of data ?? []) {
-        if (!p.form || !p.stream) continue;
-        unique.set(`${p.form}|${p.stream}`, { form: p.form, stream: p.stream });
-      }
-      if (active) setRows([...unique.values()].sort((a, b) => Number(a.form) - Number(b.form) || a.stream.localeCompare(b.stream)));
-    })();
-    return () => { active = false; };
-  }, [classes]);
+    const unique = new Map<string, { form: string; stream: string }>();
+    for (const c of classes) {
+      const row = { form: String(c.form), stream: c.learningArea ?? c.stream };
+      unique.set(`${row.form}|${row.stream}`, row);
+    }
+    for (const p of registeredClasses) {
+      const row = { form: String(p.form), stream: p.stream };
+      if (!isClassDeleted(deletedClasses, row)) unique.set(`${row.form}|${row.stream}`, row);
+    }
+    setRows([...unique.values()].sort((a, b) => Number(a.form) - Number(b.form) || a.stream.localeCompare(b.stream)));
+  }, [classes, registeredClasses, deletedClasses]);
   const save = async (row: { form: string; stream: string }) => {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 80) { toast.error('Enter a class name between 1 and 80 characters'); return; }

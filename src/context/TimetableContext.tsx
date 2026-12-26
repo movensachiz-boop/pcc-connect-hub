@@ -3,7 +3,7 @@ import { SchoolConfig, Subject, Teacher, SchoolClass, Timetable, TimetableSlot, 
 import { defaultConfig, defaultSubjects, generateDefaultClasses, generateDefaultTeachers, DAYS } from '@/data/defaults';
 import { v4 } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
-import { DeletedClass, ClassIdentity, isClassDeleted, parseLegacyDeletedId, toDeletedClass } from '@/lib/deletedClasses';
+import { DeletedClass, ClassIdentity, RegisteredClass, activeStreamsForForm, isClassDeleted, parseLegacyDeletedId, toDeletedClass } from '@/lib/deletedClasses';
 
 interface TimetableContextType {
   config: SchoolConfig;
@@ -18,6 +18,10 @@ interface TimetableContextType {
   /** Deletes a class for every device. Resolves false when it could only be saved on this device. */
   deleteClass: (cls: SchoolClass) => Promise<boolean>;
   restoreClass: (cls: ClassIdentity) => Promise<void>;
+  /** Classes students are registered in on the current register. */
+  registeredClasses: RegisteredClass[];
+  /** Streams a class picker may offer for a form; deleted classes are left out. */
+  streamsForForm: (form: string | number) => string[];
   timetable: Timetable | null;
   generateTimetable: () => void;
   updateSlot: (slotId: string, updates: Partial<TimetableSlot>, combinedClassIds?: string[]) => void;
@@ -48,10 +52,33 @@ export function TimetableProvider({ children }: { children: React.ReactNode }) {
   const setClasses = (v: SchoolClass[]) => { _setClasses(v); try { localStorage.setItem('tt_classes', JSON.stringify(v)); } catch {} };
   const setDeletedClasses = (v: DeletedClass[]) => { _setDeletedClasses(v); try { localStorage.setItem('tt_deleted_classes_shared', JSON.stringify(v)); } catch {} };
 
+  const [registeredClasses, _setRegisteredClasses] = useState<RegisteredClass[]>(() => loadLS('tt_registered_classes', []));
+  const loadRegisteredClasses = useCallback(async () => {
+    try {
+      const unique = new Map<string, RegisteredClass>();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from('profiles').select('id, form, stream')
+          .is('removed_from_register_at', null).not('form', 'is', null).not('stream', 'is', null)
+          .order('id').range(from, from + 999);
+        if (error) return;
+        for (const p of data || []) unique.set(`${p.form}|${p.stream}`, { form: p.form!, stream: p.stream! });
+        if (!data || data.length < 1000) break;
+      }
+      const list = [...unique.values()];
+      _setRegisteredClasses(list);
+      try { localStorage.setItem('tt_registered_classes', JSON.stringify(list)); } catch {}
+    } catch { /* offline: keep the last known list */ }
+  }, []);
+  const streamsForForm = useCallback(
+    (form: string | number) => activeStreamsForForm(form, classes, registeredClasses, deletedClasses),
+    [classes, registeredClasses, deletedClasses],
+  );
+
   const loadDeletedClasses = useCallback(async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
+      void loadRegisteredClasses();
       const { data, error } = await supabase.from('deleted_classes').select('form, stream');
       if (error) return;
       let list: DeletedClass[] = data || [];
@@ -67,7 +94,7 @@ export function TimetableProvider({ children }: { children: React.ReactNode }) {
       }
       setDeletedClasses(list);
     } catch { /* offline: keep the last known list */ }
-  }, []);
+  }, [loadRegisteredClasses]);
 
   useEffect(() => {
     loadDeletedClasses();
@@ -622,7 +649,7 @@ export function TimetableProvider({ children }: { children: React.ReactNode }) {
   return (
     <TimetableContext.Provider value={{
       config, setConfig, subjects, setSubjects, teachers, setTeachers,
-      classes, setClasses, deletedClasses, deleteClass, restoreClass, timetable, generateTimetable, updateSlot,
+      classes, setClasses, deletedClasses, deleteClass, restoreClass, registeredClasses, streamsForForm, timetable, generateTimetable, updateSlot,
     }}>
       {children}
     </TimetableContext.Provider>

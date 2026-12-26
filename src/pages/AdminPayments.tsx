@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { formatClass, titleCaseName } from "@/lib/normalize";
+import { useTimetable } from "@/context/TimetableContext";
 import { loadTermStudents, historicalProfile } from "@/lib/academicHistory";
 import DashboardLayout from "@/components/DashboardLayout";
 import MoneyMovementDialog from "@/components/MoneyMovementDialog";
@@ -146,6 +147,8 @@ const AdminPayments = () => {
   const [newFirstName, setNewFirstName] = useState("");
   const [newLastName, setNewLastName] = useState("");
   const [newForm, setNewForm] = useState("");
+  // Deleted classes are never offered.
+  const { streamsForForm } = useTimetable();
   const [newStream, setNewStream] = useState("");
   const [newGender, setNewGender] = useState("male");
   const [registering, setRegistering] = useState(false);
@@ -1183,20 +1186,7 @@ const AdminPayments = () => {
                         <Select value={newStream} onValueChange={setNewStream} disabled={!newForm}>
                           <SelectTrigger><SelectValue placeholder={newForm ? "Select stream" : "Pick form first"} /></SelectTrigger>
                           <SelectContent>
-                            {(newForm === "Form 5" || newForm === "Form 6") ? (
-                              <>
-                                <SelectItem value="Sciences">Sciences</SelectItem>
-                                <SelectItem value="Commercials">Commercials</SelectItem>
-                                <SelectItem value="Arts">Arts</SelectItem>
-                              </>
-                            ) : (
-                              <>
-                                <SelectItem value="G1">G1</SelectItem>
-                                <SelectItem value="G2">G2</SelectItem>
-                                <SelectItem value="G22">G22</SelectItem>
-                                <SelectItem value="Blue">Blue</SelectItem>
-                              </>
-                            )}
+                            {streamsForForm(newForm).map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>

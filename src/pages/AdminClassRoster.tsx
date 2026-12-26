@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { useTimetable } from "@/context/TimetableContext";
 import { Users, DollarSign, CheckCircle, XCircle, Clock } from "lucide-react";
 
 interface StudentRow {
@@ -27,14 +28,6 @@ interface AttendanceSummary {
   late: number;
 }
 
-const VALID_STREAMS: Record<string, string[]> = {
-  "1": ["G1", "G2", "G22", "Blue"],
-  "2": ["G1", "G2", "G22", "Blue"],
-  "3": ["G1", "G2", "G22", "Blue"],
-  "4": ["G1", "G2", "G22", "Blue"],
-  "5": ["Sciences", "Commercials", "Arts"],
-  "6": ["Sciences", "Commercials", "Arts"],
-};
 
 export default function AdminClassRoster() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -45,13 +38,14 @@ export default function AdminClassRoster() {
   const [payments, setPayments] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
-  const streams = VALID_STREAMS[form] || [];
+  // Classes come from the Classes screen and the register; deleted classes are never offered.
+  const { streamsForForm } = useTimetable();
+  const streams = streamsForForm(form);
+  const streamsKey = streams.join("|");
 
   useEffect(() => {
-    if (!streams.includes(stream)) {
-      setStream(streams[0] || "G1");
-    }
-  }, [form]);
+    if (streams.length > 0 && !streams.includes(stream)) setStream(streams[0]);
+  }, [form, streamsKey]);
 
   useEffect(() => {
     setSearchParams({ form, stream });

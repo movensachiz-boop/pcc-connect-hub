@@ -6,17 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { useTimetable } from "@/context/TimetableContext";
 import { toast } from "sonner";
 import { CheckCircle, XCircle, Clock, Save, Users } from "lucide-react";
 
-const VALID_STREAMS: Record<string, string[]> = {
-  "1": ["G1", "G2", "G22", "Blue"],
-  "2": ["G1", "G2", "G22", "Blue"],
-  "3": ["G1", "G2", "G22", "Blue"],
-  "4": ["G1", "G2", "G22", "Blue"],
-  "5": ["Sciences", "Commercials", "Arts"],
-  "6": ["Sciences", "Commercials", "Arts"],
-};
 
 interface StudentRow {
   id: string;
@@ -37,11 +30,14 @@ export default function TeacherAttendance() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const streams = VALID_STREAMS[form] || [];
+  // Classes come from the Classes screen and the register; deleted classes are never offered.
+  const { streamsForForm } = useTimetable();
+  const streams = streamsForForm(form);
+  const streamsKey = streams.join("|");
 
   useEffect(() => {
-    if (!streams.includes(stream)) setStream(streams[0] || "G1");
-  }, [form]);
+    if (streams.length > 0 && !streams.includes(stream)) setStream(streams[0]);
+  }, [form, streamsKey]);
 
   useEffect(() => { loadStudents(); }, [form, stream, date]);
 
