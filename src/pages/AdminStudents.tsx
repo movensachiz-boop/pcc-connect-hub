@@ -12,6 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Search, UserPlus, KeyRound, Loader2, Camera, Upload, X, Check, Send, CreditCard, ImagePlus, Users, Printer, Download, Pencil, ArrowRightLeft, Trash2, Eye } from "lucide-react";
 import AcademicTermSelect from "@/components/AcademicTermSelect";
 import BulkStudentInvoices from "@/components/BulkStudentInvoices";
+import { useQuery } from '@tanstack/react-query';
+import { loadStudentSales, buildPaymentHistory, paidFor } from '@/lib/studentPaymentHistory';
 import StudentProfileDrawer from "@/components/StudentProfileDrawer";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -66,6 +68,18 @@ const AdminStudents = () => {
   const [studentTermId, setStudentTermId] = useState<string>("");
   const selectedStudentTerm = terms.find(t => t.id === studentTermId);
   const historical = !!selectedStudentTerm && !selectedStudentTerm.is_current;
+  const uniformPayments = useQuery({
+    queryKey: ['register-uniform-payments', studentTermId],
+    queryFn: async () => {
+      const sales = await loadStudentSales(studentTermId);
+      const grouped: Record<string, number> = {};
+      for (const sale of sales) {
+        grouped[sale.student_profile_id] = (grouped[sale.student_profile_id] || 0) + paidFor(buildPaymentHistory([], [sale]), 'Uniforms');
+      }
+      return grouped;
+    },
+    enabled: !!studentTermId,
+  });
   const [open, setOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -934,7 +948,8 @@ const AdminStudents = () => {
                     <TableHead>Stream</TableHead>
                     <TableHead>Account</TableHead>
                     <TableHead>Status</TableHead>
-                     <TableHead>Balance</TableHead>
+                     <TableHead>School fees (USD)</TableHead>
+                     <TableHead>Uniforms paid (USD)</TableHead>
                      <TableHead>Fee Status</TableHead>
                      <TableHead>Actions</TableHead>
                   </TableRow>
@@ -942,11 +957,11 @@ const AdminStudents = () => {
                 <TableBody>
                   {filtered.map((s) => (
                     <TableRow key={s.id}>
-                      <TableCell className="font-medium">{s.registration_number}</TableCell>
+                      <TableCell className="font-medium"><button className="text-primary underline underline-offset-4" onClick={() => setDrawerStudentId(s.id)} aria-label={`View profile ${s.registration_number}`}>{s.registration_number}</button></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <button
-                            className="text-left hover:underline font-medium"
+                            className="text-left underline underline-offset-4 text-primary font-medium"
                             onClick={() => setDrawerStudentId(s.id)}
                             title="View full profile"
                           >
@@ -981,9 +996,16 @@ const AdminStudents = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="text-xs">
-                          <span className="block font-medium">${s.total_fees} owed</span>
-                          <span className="text-muted-foreground">${s.total_paid} paid</span>
+                        <div className="rounded-lg bg-primary/5 p-2 text-xs space-y-1 min-w-32">
+                          <span className="block font-medium">Fees: ${Number(s.total_fees).toFixed(2)}</span>
+                          <span className="block font-semibold text-success">Paid: ${Number(s.total_paid).toFixed(2)}</span>
+                          <span className="block text-destructive">Outstanding: ${Math.max(0, Number(s.total_fees) - Number(s.total_paid)).toFixed(2)}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="rounded-lg border bg-accent/20 p-2 text-xs min-w-28">
+                          <span className="block font-semibold">{uniformPayments.isLoading ? 'Loading…' : uniformPayments.isError ? 'Unavailable' : `$${(uniformPayments.data?.[s.id] || 0).toFixed(2)}`}</span>
+                          <span className="text-muted-foreground">Separate from fees</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -1613,7 +1635,9 @@ const AdminStudents = () => {
         onOpenChange={(o) => { if (!o) setDrawerStudentId(null); }}
         studentId={drawerStudentId}
         archivedStudent={historical ? students.find(s => s.id === drawerStudentId) : undefined}
-        termId={historical ? studentTermId : undefined}
+        termId={studentTermId === '__all__' ? undefined : studentTermId}
+        termName={selectedStudentTerm?.name || 'All terms'}
+        feeStudent={students.find(s => s.id === drawerStudentId)}
       />
     </DashboardLayout>
   );

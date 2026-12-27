@@ -23,3 +23,8 @@
 - [x] Show bank uniform and trip payments in student payment history, marked apart from school fees.
 - [x] Rename Form 3 Gold, Yellow, Blue and Green to Lithium, Platinum, Silver and Emerald.
 - [x] Deleted classes stay deleted instead of being refilled from the register.
+
+# Student payment statements
+- [x] Highlight fees and uniforms separately in the register, with clickable profiles.
+- [x] Download term-specific student payment history PDFs excluding deleted/voided transactions.
+- [x] Verify totals, profile access and PDF download using sample browser data; PDF rendered and inspected.

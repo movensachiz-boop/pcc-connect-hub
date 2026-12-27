@@ -11,7 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import pccLogo from "@/assets/pcc-logo.png";
 import { logActivity } from "@/lib/activityLog";
 import { ProfileView } from "@/pages/StudentProfile";
-import ShopPaymentsTable, { useShopPayments } from "@/components/ShopPaymentsTable";
+import StudentPaymentStatement from '@/components/StudentPaymentStatement';
+import { useQueryClient } from "@tanstack/react-query";
 
 const PURPLE = "#7c3aed";
 const PURPLE_DARK = "#4c1d95";
@@ -20,33 +21,13 @@ const METHODS = ["Cash", "Bank Deposit", "EcoCash", "Bank Transfer", "Cheque"];
 
 function PaymentsPanel({ studentId, studentName, termId }: { studentId: string; studentName: string; termId?: string }) {
   const { toast } = useToast();
-  const [rows, setRows] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("Cash");
   const [reference, setReference] = useState("");
   const [description, setDescription] = useState("");
-  const shop = useShopPayments(studentId, termId);
-
-  const load = async () => {
-    setLoading(true);
-    let query = supabase
-      .from("payments")
-      .select("id, amount, method, status, receipt_number, paynow_reference, description, created_at")
-      .eq("student_profile_id", studentId)
-      .order("created_at", { ascending: false });
-    if (termId) query = query.eq("term_id", termId);
-    const { data } = await query;
-    setRows(data || []);
-    setLoading(false);
-  };
-
-  useEffect(() => { load(); }, [studentId, termId]);
-
-  const totalPaid = rows.filter(r => r.status === "paid" || r.status === "completed").reduce((s, r) => s + Number(r.amount || 0), 0);
-
   const record = async () => {
     const amt = parseFloat(amount);
     if (!amt || amt <= 0) { toast({ title: "Enter a valid amount", variant: "destructive" }); return; }
@@ -64,7 +45,8 @@ function PaymentsPanel({ studentId, studentName, termId }: { studentId: string; 
     toast({ title: "Payment recorded", description: `$${amt.toFixed(2)} for ${studentName}` });
     setAmount(""); setReference(""); setDescription(""); setMethod("Cash");
     setShowForm(false);
-    load();
+    queryClient.invalidateQueries({ queryKey: ["student-payment-statement", studentId] });
+    queryClient.invalidateQueries({ queryKey: ["register-uniform-payments"] });
   };
 
   return (
@@ -73,9 +55,7 @@ function PaymentsPanel({ studentId, studentName, termId }: { studentId: string; 
         <div className="flex items-center gap-2">
           <DollarSign size={18} style={{ color: PURPLE_DARK }} />
           <h4 className="font-bold text-[15px]" style={{ color: PURPLE_DARK }}>Fees Payments</h4>
-          <span className="text-xs text-muted-foreground ml-2">
-            Total paid: <b className="text-foreground">${totalPaid.toFixed(2)}</b>
-          </span>
+
         </div>
         <Button disabled={!!termId} size="sm" onClick={() => setShowForm(v => !v)} className="gap-1 text-white rounded-full"
                 style={{ background: `linear-gradient(135deg, ${PURPLE}, ${PURPLE_DARK})` }}>
@@ -113,54 +93,7 @@ function PaymentsPanel({ studentId, studentName, termId }: { studentId: string; 
         </div>
       )}
 
-      {loading ? (
-        <div className="py-6 text-center"><Loader2 className="inline animate-spin" size={16} /></div>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-4">No payments recorded yet.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground border-b">
-              <tr>
-                <th className="text-left py-2">Date</th>
-                <th className="text-left py-2">Receipt</th>
-                <th className="text-left py-2">Method</th>
-                <th className="text-left py-2">Description</th>
-                <th className="text-right py-2">Amount</th>
-                <th className="text-left py-2 pl-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={r.id} className="border-b last:border-0">
-                  <td className="py-2">{new Date(r.created_at).toLocaleDateString()}</td>
-                  <td className="py-2 font-mono text-xs">{r.receipt_number || "—"}</td>
-                  <td className="py-2">{r.method}</td>
-                  <td className="py-2 text-muted-foreground">{r.description || "—"}</td>
-                  <td className="py-2 text-right font-semibold">${Number(r.amount).toFixed(2)}</td>
-                  <td className="py-2 pl-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${
-                      r.status === "paid" || r.status === "completed" ? "bg-green-100 text-green-700" :
-                      r.status === "voided" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
-                    }`}>{r.status}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
 
-      <div className="mt-6 pt-4 border-t">
-        <div className="flex items-center gap-2 mb-2">
-          <Receipt size={18} style={{ color: PURPLE_DARK }} />
-          <h4 className="font-bold text-[15px]" style={{ color: PURPLE_DARK }}>Uniforms &amp; Trip Payments</h4>
-          <span className="text-xs text-muted-foreground ml-2">
-            Total paid: <b className="text-foreground">${shop.total.toFixed(2)}</b> · not counted in fees
-          </span>
-        </div>
-        <ShopPaymentsTable rows={shop.rows} error={shop.error} />
-      </div>
     </Card>
   );
 }
@@ -171,6 +104,8 @@ interface Props {
   studentId: string | null;
   archivedStudent?: any;
   termId?: string;
+  termName?: string;
+  feeStudent?: any;
 }
 
 const SECTIONS: { title: string; fields: { k: string; label: string; area?: boolean; type?: string }[] }[] = [
@@ -222,7 +157,7 @@ const SECTIONS: { title: string; fields: { k: string; label: string; area?: bool
   ]},
 ];
 
-const StudentProfileDrawer = ({ open, onOpenChange, studentId, archivedStudent, termId }: Props) => {
+const StudentProfileDrawer = ({ open, onOpenChange, studentId, archivedStudent, termId, termName, feeStudent }: Props) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -340,7 +275,8 @@ const StudentProfileDrawer = ({ open, onOpenChange, studentId, archivedStudent, 
               logoUrl={pccLogo}
               nameColor="text-white"
             />
-            {studentId && <PaymentsPanel studentId={studentId} studentName={fullName} termId={termId} />}
+            {studentId && <StudentPaymentStatement student={{...data,...feeStudent}} termId={termId} termName={termName || 'All terms'} />}
+            {studentId && !archivedStudent && <PaymentsPanel studentId={studentId} studentName={fullName} /> }
           </>
         )}
       </SheetContent>
