@@ -82,7 +82,7 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Import class from a past term</DialogTitle>
           <DialogDescription>The students join the current register under the new form and class name. The past term's records stay as they were.</DialogDescription>
@@ -93,7 +93,7 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
             <AcademicTermSelect terms={terms.data || []} value={termId} onChange={v => { setTermId(v); setClassKey(''); }} />
           </div>
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Class to import</label>
+            <label className="text-xs text-muted-foreground mb-1 block">Old class — from the past term</label>
             <Select value={classKey} onValueChange={pickClass} disabled={students.isLoading || pastClasses.length === 0}>
               <SelectTrigger className="h-9" aria-label="Class to import">
                 <SelectValue placeholder={students.isLoading ? 'Loading classes…' : students.isError ? 'Could not load classes' : pastClasses.length === 0 ? 'No classes in this term' : 'Select a class…'} />
@@ -101,6 +101,7 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
               <SelectContent>
                 {pastClasses.map(c => (
                   <SelectItem key={`${c.form}|${c.stream}`} value={`${c.form}|${c.stream}`}>
+                    <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">Old class</span>
                     Form {c.form} {c.stream} · {c.total} students ({c.boys} boys, {c.girls} girls)
                   </SelectItem>
                 ))}
@@ -109,6 +110,11 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
           </div>
           {source && (
             <div className="grid gap-3 sm:grid-cols-2">
+              <section aria-label="Old class" className="sm:col-span-2 rounded-lg border bg-muted/40 p-3">
+                <p className="text-xs font-semibold text-muted-foreground">Old class · {terms.data?.find(t => t.id === termId)?.name}</p>
+                <p className="font-semibold text-foreground">Form {source.form} {source.stream}</p>
+                <p className="text-xs text-muted-foreground">{source.total} students ({source.boys} boys, {source.girls} girls) · Past records stay unchanged.</p>
+              </section>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">New form</label>
                 <Select value={newForm} onValueChange={pickForm}>
@@ -136,9 +142,11 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
                 </div>
               )}
               {target && (
-                <p className="sm:col-span-2 text-xs text-muted-foreground">
-                  {source.total} student(s) from Form {source.form} {source.stream} will be registered as <span className="font-semibold text-foreground">{formatClass({ form: newForm, stream: target })}</span>.
-                </p>
+                <section aria-label="New class" aria-live="polite" className="sm:col-span-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
+                  <p className="text-xs font-semibold text-primary">New class · Current register</p>
+                  <p className="font-semibold text-foreground">{formatClass({ form: newForm, stream: target })}</p>
+                  <p className="text-xs text-muted-foreground">Import direction: Form {source.form} {source.stream} → {formatClass({ form: newForm, stream: target })}. Students already on the current register stay where they are.</p>
+                </section>
               )}
             </div>
           )}
