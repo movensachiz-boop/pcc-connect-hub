@@ -14,12 +14,11 @@ export function generateStudentPaymentHistory(student: any, termName: string, ro
   doc.setFontSize(10);
   doc.text(`Registration: ${student.registration_number}`,14,y); y+=6;
   doc.text(`Class: ${displayClassLabel(`Form ${student.form || '-'} ${student.stream || ''}`)}`,14,y); y+=6;
-  doc.text(`Term: ${termName}`,14,y); y+=8;
+  doc.text(`Period: ${termName}`,14,y); y+=8;
   autoTable(doc,{startY:y,head:[['Payment summary (USD)','Amount']],body:[
-    ['Fees assessed',`$${Number(student.total_fees || 0).toFixed(2)}`],
-    ['School fees paid',`$${paidFor(rows,'School fees').toFixed(2)}`],
-    ['Uniforms paid (separate from fees)',`$${paidFor(rows,'Uniforms').toFixed(2)}`],
-    ['Fees outstanding',`$${Math.max(0,Number(student.total_fees || 0)-paidFor(rows,'School fees')).toFixed(2)}`],
+    ['School fees paid — all terms',`$${paidFor(rows,'School fees').toFixed(2)}`],
+    ['Uniforms paid — all terms (separate from fees)',`$${paidFor(rows,'Uniforms').toFixed(2)}`],
+    ['Trip payments — all terms',`$${paidFor(rows,'Trip').toFixed(2)}`],
   ],headStyles:{fillColor:[0,51,102]},styles:{fontSize:10}});
   y=(doc as any).lastAutoTable.finalY+8;
   autoTable(doc,{startY:y,head:[['Date','Paid for','Receipt / reference','Method','Status','Amount']],body:rows.map(r=>[

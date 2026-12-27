@@ -275,7 +275,7 @@ const StudentProfileDrawer = ({ open, onOpenChange, studentId, archivedStudent, 
               logoUrl={pccLogo}
               nameColor="text-white"
             />
-            {studentId && <StudentPaymentStatement student={{...data,...feeStudent}} termId={termId} termName={termName || 'All terms'} />}
+            {studentId && <StudentPaymentStatement student={{...data,...feeStudent}} />}
             {studentId && !archivedStudent && <PaymentsPanel studentId={studentId} studentName={fullName} /> }
           </>
         )}

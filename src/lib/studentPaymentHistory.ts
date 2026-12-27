@@ -33,15 +33,14 @@ export async function loadStudentSales(termId?: string, studentId?: string) {
   }
   return rows;
 }
-export async function loadStudentPaymentHistory(studentId: string, termId?: string) {
+export async function loadStudentPaymentHistory(studentId: string) {
   const fees: any[] = [];
   for (;;) {
     let q = supabase.from('payments').select('id,amount,currency,method,status,receipt_number,paynow_reference,description,created_at').eq('student_profile_id',studentId).order('id').range(fees.length,fees.length+499);
-    if (termId && termId !== '__all__') q = q.eq('term_id',termId);
     const {data,error} = await q;
     if (error) throw error;
     if (!data?.length) break;
     fees.push(...data);
   }
-  return buildPaymentHistory(fees,await loadStudentSales(termId,studentId));
+  return buildPaymentHistory(fees,await loadStudentSales(undefined,studentId));
 }

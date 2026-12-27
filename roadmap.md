@@ -26,5 +26,5 @@
 
 # Student payment statements
 - [x] Highlight fees and uniforms separately in the register, with clickable profiles.
-- [x] Download term-specific student payment history PDFs excluding deleted/voided transactions.
+- [x] Download all-term student payment history PDFs excluding deleted/voided transactions, regardless of the register's selected term.
 - [x] Verify totals, profile access and PDF download using sample browser data; PDF rendered and inspected.

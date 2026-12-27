@@ -1,9 +1,31 @@
 import { describe, it, expect, vi } from 'vitest';
-vi.mock('@/integrations/supabase/client',()=>({supabase:{}}));
-import {buildPaymentHistory,paidFor} from '@/lib/studentPaymentHistory';
+const { from } = vi.hoisted(() => ({ from: vi.fn() }));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{from}}));
+import {buildPaymentHistory,paidFor,loadStudentPaymentHistory} from '@/lib/studentPaymentHistory';
 const fee = (status='paid') => ({id:status,amount:100,currency:'USD',status,method:'Cash',created_at:'2027-01-01',receipt_number:'R1'});
 const sale = (status='paid',notes='NBS UNIFORMS — bank reference ABC') => ({id:status,total_amount:45,currency:'USD',status,method:'Bank',notes,created_at:'2027-01-02',receipt_number:'U1'});
 describe('student payment statement',()=>{
+  it('loads every term and page for the student without date or term filters',async()=>{
+    const filters: unknown[][] = [];
+    from.mockImplementation((table:string)=>{
+      let offset=0;
+      const q:any = {
+        select:()=>q, order:()=>q,
+        eq:(...args:unknown[])=>{filters.push(args);return q;},
+        range:(start:number)=>{offset=start;return q;},
+        then:(resolve:any)=>Promise.resolve({error:null,data: offset===0
+          ? table==='payments' ? [{...fee(),id:'old',created_at:'2026-05-01'}, {...fee(),id:'deleted',status:'deleted'}] : [{...sale(),id:'uniform-old',created_at:'2026-09-01'}]
+          : offset===2 && table==='payments' ? [{...fee(),id:'new',created_at:'2027-01-01'}] : []}).then(resolve),
+      };
+      return q;
+    });
+    const rows=await loadStudentPaymentHistory('student-1');
+    expect(rows.map(r=>r.id)).toEqual(['new','uniform-old','old']);
+    expect(paidFor(rows,'School fees')).toBe(200);
+    expect(paidFor(rows,'Uniforms')).toBe(45);
+    expect(filters.every(args=>args[0]==='student_profile_id' && args[1]==='student-1')).toBe(true);
+    expect(from.mock.calls.map(args=>args[0])).not.toContain('academic_terms');
+  });
   it('keeps uniform payments separate from fees',()=>{
     const rows=buildPaymentHistory([fee()],[sale()]);
     expect(paidFor(rows,'School fees')).toBe(100);
