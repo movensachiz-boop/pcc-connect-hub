@@ -271,10 +271,22 @@ export default function AdminClasses() {
             <Button size="sm" variant="outline" onClick={syncFromRegistrations} disabled={syncing}>
               <RefreshCw className={`w-4 h-4 mr-1 ${syncing ? 'animate-spin' : ''}`} /> Sync from Registrations
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}><Download className="w-4 h-4 mr-1" /> Import from past term</Button>
             <Button size="sm" onClick={openAdd}><Plus className="w-4 h-4 mr-1" /> Add Class</Button>
           </div>
         </div>
+
+        <section aria-labelledby="class-import-heading" className="rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <h3 id="class-import-heading" className="text-lg font-semibold text-foreground">Import classes from Term 3 2026</h3>
+              <p className="text-sm text-muted-foreground">Choose a past class, then choose its new form and class name for the current register.</p>
+              <p className="text-xs text-muted-foreground">Past-term student information stays unchanged.</p>
+            </div>
+            <Button className="w-full shrink-0 sm:w-auto" onClick={() => setImportOpen(true)}>
+              <Download className="w-4 h-4 mr-2" /> Import class
+            </Button>
+          </div>
+        </section>
 
         <ClassNameEditor />
         <div className="space-y-8">
