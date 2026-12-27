@@ -31,3 +31,6 @@
 - [x] Highlight fees and uniforms separately in the register, with clickable profiles.
 - [x] Download all-term student payment history PDFs excluding deleted/voided transactions, regardless of the register's selected term.
 - [x] Verify totals, profile access and PDF download using sample browser data; PDF rendered and inspected.
+
+# Form 1 payment allocation
+- [x] Cap current-term fees at $345 and allocate excess to uniforms in summaries, class lists, register and history; preserve receipts and past terms; allocation and class-list tests pass.

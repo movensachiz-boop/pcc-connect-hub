@@ -4,7 +4,7 @@ import { Download, Loader2 } from 'lucide-react';
 import { loadStudentPaymentHistory, paidFor } from '@/lib/studentPaymentHistory';
 import { generateStudentPaymentHistory } from '@/lib/generateStudentPaymentHistory';
 export default function StudentPaymentStatement({student}: {student:any}) {
-  const {data:rows,isLoading,isError} = useQuery({queryKey:['student-payment-statement',student.id,'all-terms'],queryFn:()=>loadStudentPaymentHistory(student.id)});
+  const {data:rows,isLoading,isError} = useQuery({queryKey:['student-payment-statement',student.id,student.form,'all-terms'],queryFn:()=>loadStudentPaymentHistory(student.id,student.form)});
   return <section aria-label="Student payment history" className="mx-6 mb-6 rounded-2xl border bg-card p-5 space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold text-lg">Student payment history</h3><p className="text-sm text-muted-foreground">All terms · uniforms are separate from school fees · deleted and voided payments excluded</p></div>
       <Button disabled={!rows || isError || isLoading} onClick={()=>generateStudentPaymentHistory(student,'All terms',rows!)} className="gap-2"><Download size={16}/>Download payment history PDF</Button></div>

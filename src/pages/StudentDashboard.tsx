@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DollarSign, CreditCard, AlertTriangle, Bell, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { loadStudentPaymentHistory, type HistoryPayment } from '@/lib/studentPaymentHistory';
 import { termFeeTotal } from "@/lib/feeRules";
 import { PaidForBadge, useShopPayments } from "@/components/ShopPaymentsTable";
 
@@ -41,6 +42,7 @@ const StudentDashboard = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [termFees, setTermFees] = useState(0);
   const [totalPaid, setTotalPaid] = useState(0);
+  const [allocatedHistory, setAllocatedHistory] = useState<HistoryPayment[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
 
   useEffect(() => {
@@ -92,7 +94,14 @@ const StudentDashboard = () => {
           .filter((p: any) => p.status === "paid" || p.status === "completed")
           .filter((p: any) => (curTerm?.id ? p.term_id === curTerm.id : true))
           .reduce((sum: number, p: any) => sum + Number(p.amount), 0);
-        setTotalPaid(paid);
+        setTotalPaid(prof.form === '1' ? Math.min(paid,345) : paid);
+      }
+      if (prof.form === '1') {
+        const {data: summary, error} = await supabase.rpc('get_student_fee_summary', {_term_id: curTerm?.id}).eq('profile_id',prof.id).single();
+        if (error) throw error;
+        setTermFees(Number(summary.total_fees));
+        setTotalPaid(Number(summary.total_paid));
+        setAllocatedHistory(await loadStudentPaymentHistory(prof.id,prof.form));
       }
     };
     load();
@@ -100,7 +109,7 @@ const StudentDashboard = () => {
 
   const shop = useShopPayments(profile?.id);
   // Fee payments and uniform/trip payments in one list, each marked with what it paid for.
-  const history = [
+  const history = profile?.form === '1' ? allocatedHistory.slice(0,10).map(r => ({...r, receipt_number:r.receipt, paidFor:r.type as 'School fees' | 'Uniforms' | 'Trip' | 'School shop'})) : [
     ...payments.map(p => ({ ...p, paidFor: "School fees" as const })),
     ...shop.rows.map(r => ({ id: r.id, receipt_number: r.receipt, created_at: r.created_at, amount: r.amount, method: r.method, status: r.status, paidFor: r.type })),
   ].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10);
@@ -149,7 +158,7 @@ const StudentDashboard = () => {
                       <TableCell colSpan={7} className="text-center py-6 text-muted-foreground">No payments recorded yet</TableCell>
                     </TableRow>
                   ) : history.map((p) => (
-                    <TableRow key={p.id}>
+                    <TableRow key={`${p.id}-${p.paidFor}`}>
                       <TableCell className="font-medium">{p.receipt_number || "—"}</TableCell>
                       <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
                       <TableCell><PaidForBadge type={p.paidFor} /></TableCell>

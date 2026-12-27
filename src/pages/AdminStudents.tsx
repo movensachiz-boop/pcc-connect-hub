@@ -13,7 +13,8 @@ import { Search, UserPlus, KeyRound, Loader2, Camera, Upload, X, Check, Send, Cr
 import AcademicTermSelect from "@/components/AcademicTermSelect";
 import BulkStudentInvoices from "@/components/BulkStudentInvoices";
 import { useQuery } from '@tanstack/react-query';
-import { loadStudentSales, buildPaymentHistory, paidFor } from '@/lib/studentPaymentHistory';
+import { form1PaymentAllocation } from '@/lib/form1PaymentAllocation';
+import { loadStudentSales, loadTermFeeCollections, buildPaymentHistory, paidFor } from '@/lib/studentPaymentHistory';
 import StudentProfileDrawer from "@/components/StudentProfileDrawer";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -69,12 +70,16 @@ const AdminStudents = () => {
   const selectedStudentTerm = terms.find(t => t.id === studentTermId);
   const historical = !!selectedStudentTerm && !selectedStudentTerm.is_current;
   const uniformPayments = useQuery({
-    queryKey: ['register-uniform-payments', studentTermId],
+    queryKey: ['register-uniform-payments', studentTermId, students.map(s => `${s.id}:${s.form}`).join(',')],
     queryFn: async () => {
       const sales = await loadStudentSales(studentTermId);
       const grouped: Record<string, number> = {};
       for (const sale of sales) {
         grouped[sale.student_profile_id] = (grouped[sale.student_profile_id] || 0) + paidFor(buildPaymentHistory([], [sale]), 'Uniforms');
+      }
+      if (!historical) {
+        const collections = await loadTermFeeCollections(studentTermId);
+        for (const student of students.filter(s => s.form === '1')) grouped[student.id] = (grouped[student.id] || 0) + form1PaymentAllocation(collections[student.id] || 0).uniformsPaid;
       }
       return grouped;
     },

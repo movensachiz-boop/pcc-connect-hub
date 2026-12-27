@@ -45,3 +45,20 @@ describe('student payment statement',()=>{
     expect(paidFor(rows,'Trip')).toBe(45);
   });
 });
+
+it('allocates cumulative Form 1 USD payments above 345 to uniforms without doubling receipt amounts',()=>{
+  const rows=buildPaymentHistory([
+    {...fee(),id:'a',amount:200,term_id:'current'},
+    {...fee(),id:'b',amount:200,term_id:'current',created_at:'2027-01-02'},
+    {...fee('deleted'),amount:500,term_id:'current'},
+    {...fee(),id:'old',amount:400,term_id:'old'},
+  ],[sale()],{form:'1',termId:'current'});
+  expect(paidFor(rows.filter(r=>r.id!=='old'),'School fees')).toBe(345);
+  expect(paidFor(rows,'Uniforms')).toBe(100);
+  expect(rows.filter(r=>r.id==='b').reduce((n,r)=>n+r.amount,0)).toBe(200);
+  expect(rows.find(r=>r.id==='old')?.amount).toBe(400);
+});
+it('leaves other forms and pending/non-USD payments unallocated',()=>{
+  for (const form of ['2','3','4','5','6']) expect(paidFor(buildPaymentHistory([{...fee(),amount:400,term_id:'current'}],[],{form,termId:'current'}),'Uniforms')).toBe(0);
+  expect(paidFor(buildPaymentHistory([{...fee('pending'),amount:400,term_id:'current'},{...fee(),amount:400,currency:'ZWG',term_id:'current'}],[],{form:'1',termId:'current'}),'Uniforms')).toBe(0);
+});
