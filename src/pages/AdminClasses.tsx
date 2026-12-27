@@ -16,6 +16,7 @@ import ImportClassDialog from '@/components/ImportClassDialog';
 import { formatClass } from '@/lib/normalize';
 import { useClassNames } from '@/context/ClassNamesContext';
 import { isClassDeleted } from '@/lib/deletedClasses';
+import ClassPaymentList from '@/components/ClassPaymentList';
 
 const FORMS: FormLevel[] = [1, 2, 3, 4, 5, 6];
 const LEARNING_AREAS: LearningArea[] = ['Sciences', 'Commercials', 'Arts'];
@@ -30,6 +31,7 @@ export default function AdminClasses() {
   const { refresh: refreshNames } = useClassNames();
   const { classes, setClasses, subjects, deletedClasses, deleteClass, restoreClass, refreshClasses } = useTimetable();
   const [importOpen, setImportOpen] = useState(false);
+  const [paymentClass, setPaymentClass] = useState<SchoolClass | null>(null);
   // Latest list, so a count that finishes loading late never puts a deleted class back.
   const classesRef = useRef(classes);
   classesRef.current = classes;
@@ -298,15 +300,15 @@ export default function AdminClasses() {
               ) : (
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
                   {group.classes.map(cls => (
-                    <div key={cls.id} className="bg-card rounded-xl border p-4 group relative">
-                      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div key={cls.id} className="bg-card rounded-xl border p-4 group relative cursor-pointer" onClick={() => setPaymentClass(cls)}>
+                      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={event => event.stopPropagation()}>
                         <Button size="icon" variant="ghost" title="Edit class" aria-label={`Edit class ${cls.id}`} onClick={() => openEdit(cls)}><Pencil className="w-3.5 h-3.5" /></Button>
                         <button onClick={() => setDeleteTarget(cls)} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                       <div className="flex items-center gap-2 mb-3">
                         <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center"><School className="w-4 h-4 text-primary" /></div>
                         <div>
-                          <p className="text-sm font-semibold">{formatClass({ form: String(cls.form), stream: cls.learningArea ?? cls.stream })}</p>
+                          <button className="text-sm font-semibold text-left focus-visible:underline" aria-label={`View students and payments for ${formatClass({ form: String(cls.form), stream: cls.learningArea ?? cls.stream })}`}>{formatClass({ form: String(cls.form), stream: cls.learningArea ?? cls.stream })}</button>
                           {cls.learningArea && <p className="text-xs text-accent-foreground">{cls.learningArea}</p>}
                         </div>
                         {studentCounts[cls.id] && (
@@ -323,6 +325,7 @@ export default function AdminClasses() {
                           return subj ? <span key={sId} className="px-1.5 py-0.5 bg-muted text-muted-foreground text-[10px] rounded font-medium">{subj.code}</span> : null;
                         })}
                       </div>
+                      <p className="mt-3 text-xs text-primary">View students and payments →</p>
                     </div>
                   ))}
                 </div>
@@ -390,6 +393,7 @@ export default function AdminClasses() {
         </Dialog>
 
         <ImportClassDialog open={importOpen} onOpenChange={setImportOpen} onImported={refreshClasses} />
+        <ClassPaymentList schoolClass={paymentClass} onClose={() => setPaymentClass(null)} />
 
         <Dialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
           <DialogContent className="max-w-sm">

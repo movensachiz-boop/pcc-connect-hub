@@ -5,6 +5,7 @@
 - [ ] Verify 2027 changes do not alter Term 3 2026 records.
 
 # Class-name editing
+- [x] Open each class’s current student list with assessed fees, paid and outstanding amounts and payment-status counts; test paid and unpaid students.
 # Selected security fixes
 - [x] Restrict fee-requirement and academic-term reads to verified staff or linked students.
 - [x] Verify unlinked denial, linked-student active fees, administrator access and Settings; re-scan confirms both selected findings absent.
