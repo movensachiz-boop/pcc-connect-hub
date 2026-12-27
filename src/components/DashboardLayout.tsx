@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { logActivity } from "@/lib/activityLog";
 import OfflineSyncBadge from "@/components/OfflineSyncBadge";
+import { useBankPaymentNotifications } from '@/hooks/useBankPaymentNotifications';
 
 import {
   LayoutDashboard, Users, Receipt, Bell, FileText, Settings,
@@ -73,6 +74,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { role: actualRole } = useUserRole();
+  useBankPaymentNotifications(actualRole);
   let links =
     role === "admin" ? adminLinks
     : role === "teacher" ? teacherLinks

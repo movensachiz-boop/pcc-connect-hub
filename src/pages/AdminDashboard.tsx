@@ -12,7 +12,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, AlertTriangle, TrendingUp, ShoppingBag, Landmark } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 
 interface BankAlert {
   id: string;
@@ -92,10 +91,6 @@ const AdminDashboard = () => {
         { id: `${Date.now()}-${Math.random()}`, who, amount, what, receipt: receipt || null, at: new Date().toISOString() },
         ...prev,
       ].slice(0, 8));
-      toast.success(`Bank payment received — $${amount.toFixed(2)}`, {
-        description: `${who} · ${what}${receipt ? ` · Receipt ${receipt}` : ""}`,
-        duration: 10000,
-      });
       loadDashboard(selectedTermId);
     };
 
