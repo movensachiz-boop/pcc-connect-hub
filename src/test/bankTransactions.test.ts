@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { buildBankCollections, matchesBankCollection, type BankFeeRow, type BankInventoryRow } from "../lib/bankTransactions";
+import { describe, expect, it, vi } from "vitest";
+const {from} = vi.hoisted(()=>({from:vi.fn()}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{from}}));
+import { buildBankCollections, loadBankCollections, matchesBankCollection, type BankFeeRow, type BankInventoryRow } from "../lib/bankTransactions";
 
 const fee: BankFeeRow = {
   id: "1", amount: 10, currency: "USD", receipt_number: "RCP-1",
@@ -13,6 +15,22 @@ const sale: BankInventoryRow = {
 };
 
 describe("bank transaction list", () => {
+  it('reads all bank-payment pages across terms, not only the latest 200',async()=>{
+    const offsets:number[]=[];
+    from.mockImplementation((table:string)=>{
+      const q:any={select:()=>q,eq:()=>q,ilike:()=>q,order:()=>q,range:(offset:number)=>{
+        offsets.push(offset);
+        return Promise.resolve({error:null,data:table==='payments' ? offset===0 ? [fee] : offset===1 ? [{...fee,id:'older',created_at:'2025-01-01'}] : [] : offset===0 ? [sale] : []});
+      }};
+      return q;
+    });
+    const rows=await loadBankCollections();
+    expect(rows.map(r=>r.id)).toEqual(['fee-1','inventory-2','fee-older']);
+    expect(offsets).toContain(2);
+  });
+  it('excludes deleted and voided bank payments',()=>{
+    expect(buildBankCollections([{...fee,status:'deleted'}],[{...sale,status:'voided'}])).toEqual([]);
+  });
   it("excludes manual deposits and non-bank inventory transactions", () => {
     const rows = buildBankCollections([fee, { ...fee, id: "manual", description: "Bank deposit" }, { ...fee, bank_name: "Other bank" }], [sale, { ...sale, notes: "Cash uniforms" }]);
     expect(rows.map(row => row.id)).toEqual(["fee-1", "inventory-2"]);

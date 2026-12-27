@@ -14,6 +14,7 @@
 - [x] Test name propagation and verify saving/reloading as a temporary administrator, downloaded PDF text, and 62 live bank learner records.
 
 # Bank transaction list
+- [x] Allow every cashier to read bank-linked student details and bank uniform/trip payments, recognise their own role, and load all payment pages across terms; verified 173 real bank transactions as a temporary cashier.
 - [x] Show a bank-only transaction list with student names and automatically linked registration numbers.
 - [x] Add search by name, registration number, bank reference and receipt, and automatic refresh.
 - [x] Verify filtering and matching (five tests passed; build OK).

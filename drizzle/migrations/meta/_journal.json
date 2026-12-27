@@ -71,6 +71,27 @@
       "when": 1798295131291,
       "tag": "0009_import_class_from_term",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798361687954,
+      "tag": "0010_cashier_bank_payment_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798361699682,
+      "tag": "0011_optimize_cashier_bank_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798361853562,
+      "tag": "0012_staff_read_own_role",
+      "breakpoints": true
     }
   ]
 }

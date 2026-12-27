@@ -1,4 +1,24 @@
 import { formatClass, normalizeRegNo, titleCaseName } from "./normalize";
+import { supabase } from '@/integrations/supabase/client';
+import { isRecordedPayment } from './studentPaymentHistory';
+
+export async function loadBankCollections() {
+  async function readAll(table: 'payments' | 'inventory_sales') {
+    const rows: any[] = [];
+    for (;;) {
+      const query = table === 'payments'
+        ? supabase.from('payments').select('id, amount, currency, receipt_number, bank_name, status, description, paynow_reference, verification_hash, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream)').eq('bank_name', 'National Building Society')
+        : supabase.from('inventory_sales').select('id, total_amount, currency, receipt_number, status, notes, items, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream)').ilike('notes', 'NBS %');
+      const { data, error } = await query.order('id').range(rows.length, rows.length + 499);
+      if (error) throw error;
+      if (!data?.length) break;
+      rows.push(...data);
+    }
+    return rows;
+  }
+  const [fees, inventory] = await Promise.all([readAll('payments'), readAll('inventory_sales')]);
+  return buildBankCollections(fees, inventory);
+}
 
 export type BankCollection = {
   id: string;
@@ -61,7 +81,7 @@ const identity = (profile: Student | null) => ({
 
 export function buildBankCollections(fees: BankFeeRow[], inventory: BankInventoryRow[]): BankCollection[] {
   const feeCollections: BankCollection[] = fees
-    .filter(row => row.bank_name === "National Building Society" && !!row.paynow_reference && / — NBS(?: \(.*\))?$/.test(row.description || ""))
+    .filter(row => isRecordedPayment(row.status) && row.bank_name === "National Building Society" && !!row.paynow_reference && / — NBS(?: \(.*\))?$/.test(row.description || ""))
     .map(row => ({
       id: `fee-${row.id}`,
       category: /levy/i.test(row.description || "") ? "Levy" : "Tuition",
@@ -73,7 +93,7 @@ export function buildBankCollections(fees: BankFeeRow[], inventory: BankInventor
       ...identity(row.profiles),
     }));
   const inventoryCollections: BankCollection[] = inventory
-    .filter(row => /^NBS (UNIFORMS|TRIP) — bank reference \S+/i.test(row.notes || ""))
+    .filter(row => isRecordedPayment(row.status) && /^NBS (UNIFORMS|TRIP) — bank reference \S+/i.test(row.notes || ""))
     .map(row => ({
       id: `inventory-${row.id}`,
       category: /^NBS TRIP /i.test(row.notes || "") ? "Trip" : "Uniforms",
@@ -82,6 +102,7 @@ export function buildBankCollections(fees: BankFeeRow[], inventory: BankInventor
       reference: row.notes?.match(/ — bank reference (.*?)(?: \(.*\))?$/)?.[1] || null,
       created_at: row.created_at, status: row.status,
       payer: row.notes?.match(/ \((.*)\)$/)?.[1] || "",
+      description: row.notes,
       items: Array.isArray(row.items) ? row.items.map((i: any) => ({ name: String(i.name ?? ""), quantity: Number(i.quantity ?? 1), unit_price: Number(i.unit_price ?? 0), subtotal: Number(i.subtotal ?? 0) })) : undefined,
       ...identity(row.profiles),
     }));

@@ -1924,6 +1924,7 @@ export type Database = {
           student_data: Json
         }[]
       }
+      has_bank_payment: { Args: { _profile_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

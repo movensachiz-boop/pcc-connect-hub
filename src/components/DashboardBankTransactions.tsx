@@ -8,7 +8,7 @@ import { RefreshCw, Landmark, Printer, FileText } from "lucide-react";
 import { generateReceipt, generateThermalReceipt } from "@/lib/generateReceipt";
 import { generateInventoryReceipt, generateInventoryThermalReceipt } from "@/lib/generateInventoryReceipt";
 import { supabase } from "@/integrations/supabase/client";
-import { buildBankCollections, matchesBankCollection, type BankCollection } from "@/lib/bankTransactions";
+import { loadBankCollections, matchesBankCollection, type BankCollection } from "@/lib/bankTransactions";
 import { useClassNames } from '@/context/ClassNamesContext';
 
 /**
@@ -25,23 +25,14 @@ const DashboardBankTransactions = () => {
 
   const load = async () => {
     setLoading(true);
-    const [{ data: feeRows, error: feeError }, { data: invRows, error: invError }] = await Promise.all([
-      supabase
-        .from("payments")
-        .select("id, amount, currency, receipt_number, bank_name, status, description, paynow_reference, verification_hash, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream)")
-        .eq("bank_name", "National Building Society")
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabase
-        .from("inventory_sales")
-        .select("id, total_amount, currency, receipt_number, status, notes, items, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream)")
-        .ilike("notes", "NBS %")
-        .order("created_at", { ascending: false })
-        .limit(200),
-    ]);
-    setError(!!feeError || !!invError);
-    if (!feeError && !invError) setCollections(buildBankCollections(feeRows || [], invRows || []));
-    setLoading(false);
+    try {
+      setCollections(await loadBankCollections());
+      setError(false);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -119,7 +110,7 @@ const DashboardBankTransactions = () => {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          {visible.length} bank transaction{visible.length === 1 ? "" : "s"} · Latest 200 fee and 200 inventory transactions
+          {visible.length} bank transaction{visible.length === 1 ? "" : "s"} · All terms · Fees, uniforms and trips · Deleted/voided payments excluded
         </p>
 
         {error ? (
@@ -157,7 +148,7 @@ const DashboardBankTransactions = () => {
                     </td>
                     <td className="py-2 pr-3 font-mono whitespace-nowrap">{c.registration || "Not linked"}</td>
                     <td className="py-2 pr-3">{c.className || "—"}</td>
-                    <td className="py-2 pr-3"><Badge variant="secondary">{c.category}</Badge></td>
+                    <td className="py-2 pr-3"><Badge variant="secondary">{c.category}</Badge>{c.description && <p className="mt-1 text-muted-foreground">{c.description}</p>}</td>
                     <td className="py-2 pr-3">{c.reference || "—"}</td>
                     <td className="py-2 pr-3">{c.receipt || "—"}</td>
                     <td className="py-2 pr-3 capitalize">{c.status}</td>

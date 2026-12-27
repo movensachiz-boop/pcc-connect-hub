@@ -1,0 +1,5 @@
+CREATE OR REPLACE FUNCTION public.has_bank_payment(_profile_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT EXISTS (SELECT 1 FROM public.payments WHERE student_profile_id = _profile_id AND bank_name = 'National Building Society') OR EXISTS (SELECT 1 FROM public.inventory_sales WHERE student_profile_id = _profile_id AND notes ILIKE 'NBS %') $$;
+REVOKE ALL ON FUNCTION public.has_bank_payment(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_bank_payment(uuid) TO authenticated, service_role;
+CREATE POLICY "Cashiers view bank linked student details" ON public.profiles FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'cashier') AND public.has_bank_payment(id));
+CREATE POLICY "Cashiers view bank inventory payments" ON public.inventory_sales FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'cashier') AND notes ILIKE 'NBS %');

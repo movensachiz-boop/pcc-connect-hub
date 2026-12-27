@@ -1,0 +1,1 @@
+CREATE POLICY "Users read their own assigned roles" ON public.user_roles FOR SELECT TO authenticated USING (user_id = (select auth.uid()));
