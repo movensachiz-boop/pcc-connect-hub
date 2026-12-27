@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { loadTermStudents } from '@/lib/academicHistory';
-import { resolveImportTarget, summariseTermClasses } from '@/lib/classImport';
+import { classImportStatus, resolveImportTarget, summariseTermClasses, type TermClassSummary } from '@/lib/classImport';
 import { getClassDisplayNames } from '@/lib/classNames';
 import { formatClass } from '@/lib/normalize';
 import { useTimetable } from '@/context/TimetableContext';
@@ -39,7 +39,33 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
 
   const students = useQuery({ queryKey: ['term-students', termId], enabled: open && !!termId, queryFn: () => loadTermStudents(termId) });
   const pastClasses = useMemo(() => summariseTermClasses(students.data || []), [students.data]);
+  const activeStudents = useQuery({
+    queryKey: ['class-import-active-student-ids'], enabled: open,
+    queryFn: async () => {
+      const ids = new Set<string>();
+      for (let offset = 0; ; offset += 1000) {
+        const { data, error } = await supabase.from('profiles').select('id').is('removed_from_register_at', null).range(offset, offset + 999);
+        if (error) throw error;
+        for (const row of data || []) ids.add(row.id);
+        if ((data?.length || 0) < 1000) return ids;
+      }
+    },
+  });
+  const activeCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!activeStudents.data) return counts;
+    for (const record of students.data || []) {
+      if (!activeStudents.data.has(record.id)) continue;
+      const key = `${record.form}|${record.stream}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  }, [students.data, activeStudents.data]);
+  const importStatus = (cls: TermClassSummary) => classImportStatus(cls.total, activeCounts.get(`${cls.form}|${cls.stream}`) || 0);
   const source = pastClasses.find(c => `${c.form}|${c.stream}` === classKey);
+  const sourceActiveCount = source ? activeCounts.get(`${source.form}|${source.stream}`) || 0 : 0;
+  const sourceStatus = source ? importStatus(source) : 'not-imported';
+  const alreadyImported = !!activeStudents.data && sourceStatus === 'already-imported';
 
   const pickClass = (key: string) => {
     setClassKey(key);
@@ -62,6 +88,7 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
 
   const runImport = async () => {
     if (!source || !newForm || !target) { toast.error('Choose a class, its new form and its new name'); return; }
+    if (alreadyImported) { toast.info('This class is already on the current register'); return; }
     setSaving(true);
     try {
       const { data, error } = await supabase.rpc('import_class_from_term', {
@@ -99,12 +126,21 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
                 <SelectValue placeholder={students.isLoading ? 'Loading classes…' : students.isError ? 'Could not load classes' : pastClasses.length === 0 ? 'No classes in this term' : 'Select a class…'} />
               </SelectTrigger>
               <SelectContent>
-                {pastClasses.map(c => (
-                  <SelectItem key={`${c.form}|${c.stream}`} value={`${c.form}|${c.stream}`}>
-                    <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">Old class</span>
-                    Form {c.form} {c.stream} · {c.total} students ({c.boys} boys, {c.girls} girls)
-                  </SelectItem>
-                ))}
+                {pastClasses.map(c => {
+                  const status = importStatus(c);
+                  const currentCount = activeCounts.get(`${c.form}|${c.stream}`) || 0;
+                  return (
+                    <SelectItem key={`${c.form}|${c.stream}`} value={`${c.form}|${c.stream}`}>
+                      <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">Old class</span>
+                      Form {c.form} {c.stream} · {c.total} students ({c.boys} boys, {c.girls} girls)
+                      {activeStudents.data && status !== 'not-imported' && (
+                        <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${status === 'already-imported' ? 'bg-primary/10 text-primary' : 'bg-secondary text-secondary-foreground'}`}>
+                          {status === 'already-imported' ? 'Already imported' : `Partly imported · ${currentCount} of ${c.total}`}
+                        </span>
+                      )}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>
@@ -114,6 +150,13 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
                 <p className="text-xs font-semibold text-muted-foreground">Old class · {terms.data?.find(t => t.id === termId)?.name}</p>
                 <p className="font-semibold text-foreground">Form {source.form} {source.stream}</p>
                 <p className="text-xs text-muted-foreground">{source.total} students ({source.boys} boys, {source.girls} girls) · Past records stay unchanged.</p>
+                {activeStudents.data && sourceStatus !== 'not-imported' && (
+                  <p aria-live="polite" className={`mt-2 rounded px-2 py-1 text-xs font-semibold ${alreadyImported ? 'bg-primary/10 text-primary' : 'bg-secondary text-secondary-foreground'}`}>
+                    {alreadyImported
+                      ? `Already imported — all ${source.total} students are on the current register.`
+                      : `Partly imported — ${sourceActiveCount} of ${source.total} students are already on the current register.`}
+                  </p>
+                )}
               </section>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">New form</label>
@@ -153,7 +196,7 @@ export default function ImportClassDialog({ open, onOpenChange, onImported }: {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={runImport} disabled={saving || !source || !target}><Download className="w-4 h-4 mr-1" />{saving ? 'Importing…' : 'Import class'}</Button>
+          <Button onClick={runImport} disabled={saving || !source || !target || alreadyImported || activeStudents.isLoading}><Download className="w-4 h-4 mr-1" />{alreadyImported ? 'Already imported' : saving ? 'Importing…' : 'Import class'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

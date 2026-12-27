@@ -3,10 +3,18 @@ import type { AcademicStudentRecord } from '@/lib/academicHistory';
 import type { ClassDisplayName } from '@/lib/classNames';
 
 export interface TermClassSummary { form: string; stream: string; formNumber: number; total: number; boys: number; girls: number }
+export type ClassImportStatus = 'not-imported' | 'partly-imported' | 'already-imported';
 
 const lower = (value?: string | null) => String(value ?? '').trim().toLowerCase();
 const withoutForm = (value: string) => value.trim().replace(/^form\s*\d+\s*/i, '').trim();
 const AREAS = ['Sciences', 'Commercials', 'Arts'];
+
+/** Whether students saved in an old class are already on the current register. */
+export function classImportStatus(total: number, currentRegisterCount: number): ClassImportStatus {
+  if (total > 0 && currentRegisterCount >= total) return 'already-imported';
+  if (currentRegisterCount > 0) return 'partly-imported';
+  return 'not-imported';
+}
 
 /** Classes a past term's saved register holds, with their student counts. */
 export function summariseTermClasses(records: AcademicStudentRecord[]): TermClassSummary[] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveImportTarget, summariseTermClasses } from '@/lib/classImport';
+import { classImportStatus, resolveImportTarget, summariseTermClasses } from '@/lib/classImport';
 
 describe('importing a class from a past term', () => {
   const student = (form: any, stream: any, gender = 'male') => ({ id: `${form}${stream}${Math.random()}`, first_name: 'A', last_name: 'B', registration_number: 'K0023T', form, stream, gender });
@@ -14,6 +14,12 @@ describe('importing a class from a past term', () => {
 
   it('leaves out records without a usable form or class', () => {
     expect(summariseTermClasses([student('Form 3', null), student(null, null), student('3', ' ')])).toEqual([]);
+  });
+
+  it('states when an old class is not, partly or already imported', () => {
+    expect(classImportStatus(47, 0)).toBe('not-imported');
+    expect(classImportStatus(47, 20)).toBe('partly-imported');
+    expect(classImportStatus(47, 47)).toBe('already-imported');
   });
 
   const names = [{ form: '3', stream: 'Gold', display_name: 'Form 3 Lithium' }];
