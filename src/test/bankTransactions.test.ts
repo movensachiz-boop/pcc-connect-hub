@@ -15,6 +15,15 @@ const sale: BankInventoryRow = {
 };
 
 describe("bank transaction list", () => {
+  it('marks removed students as past-class records without hiding their bank payments', () => {
+    const removed = { ...fee.profiles!, form: '4', stream: 'Yellow', removed_from_register_at: '2026-12-26T00:00:00Z' };
+    const rows = buildBankCollections([{ ...fee, profiles: removed }], [{ ...sale, profiles: removed }]);
+    expect(rows).toHaveLength(2);
+    expect(rows.every(row => row.removedFromRegister)).toBe(true);
+    expect(rows[0].className).toBe('Form 4 Yellow');
+    expect(rows.reduce((sum, row) => sum + row.amount, 0)).toBe(25);
+    expect(buildBankCollections([fee], [])[0].removedFromRegister).toBe(false);
+  });
   it('reads all bank-payment pages across terms, not only the latest 200',async()=>{
     const offsets:number[]=[];
     from.mockImplementation((table:string)=>{

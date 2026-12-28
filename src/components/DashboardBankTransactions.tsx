@@ -111,6 +111,7 @@ const DashboardBankTransactions = () => {
 
         <p className="text-xs text-muted-foreground">
           {visible.length} bank transaction{visible.length === 1 ? "" : "s"} · All terms · Fees, uniforms and trips · Deleted/voided payments excluded
+          . Removed students' payments remain visible; their class is labelled as a past class.
         </p>
 
         {error ? (
@@ -129,7 +130,7 @@ const DashboardBankTransactions = () => {
                   <th className="py-2 pr-3 font-medium">Date</th>
                   <th className="py-2 pr-3 font-medium">Student name</th>
                   <th className="py-2 pr-3 font-medium">Registration number</th>
-                  <th className="py-2 pr-3 font-medium">Class</th>
+                  <th className="py-2 pr-3 font-medium">Current / past class</th>
                   <th className="py-2 pr-3 font-medium">Paid for</th>
                   <th className="py-2 pr-3 font-medium">Bank reference</th>
                   <th className="py-2 pr-3 font-medium">Receipt</th>
@@ -147,7 +148,12 @@ const DashboardBankTransactions = () => {
                       {c.payer && <div className="text-muted-foreground">Payer: {c.payer}</div>}
                     </td>
                     <td className="py-2 pr-3 font-mono whitespace-nowrap">{c.registration || "Not linked"}</td>
-                    <td className="py-2 pr-3">{c.className || "—"}</td>
+                    <td className="py-2 pr-3">
+                      {c.removedFromRegister ? <>
+                        <div>Past class: {c.className || "—"}</div>
+                        <Badge variant="outline">Removed from current register</Badge>
+                      </> : c.className || "—"}
+                    </td>
                     <td className="py-2 pr-3"><Badge variant="secondary">{c.category}</Badge>{c.description && <p className="mt-1 text-muted-foreground">{c.description}</p>}</td>
                     <td className="py-2 pr-3">{c.reference || "—"}</td>
                     <td className="py-2 pr-3">{c.receipt || "—"}</td>

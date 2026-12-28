@@ -7,8 +7,8 @@ export async function loadBankCollections() {
     const rows: any[] = [];
     for (;;) {
       const query = table === 'payments'
-        ? supabase.from('payments').select('id, amount, currency, receipt_number, bank_name, status, description, paynow_reference, verification_hash, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream)').eq('bank_name', 'National Building Society')
-        : supabase.from('inventory_sales').select('id, total_amount, currency, receipt_number, status, notes, items, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream)').ilike('notes', 'NBS %');
+        ? supabase.from('payments').select('id, amount, currency, receipt_number, bank_name, status, description, paynow_reference, verification_hash, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream, removed_from_register_at)').eq('bank_name', 'National Building Society')
+        : supabase.from('inventory_sales').select('id, total_amount, currency, receipt_number, status, notes, items, created_at, profiles:student_profile_id (first_name, last_name, registration_number, form, stream, removed_from_register_at)').ilike('notes', 'NBS %');
       const { data, error } = await query.order('id').range(rows.length, rows.length + 499);
       if (error) throw error;
       if (!data?.length) break;
@@ -30,6 +30,7 @@ export type BankCollection = {
   student: string;
   registration: string;
   className: string;
+  removedFromRegister?: boolean;
   created_at: string;
   status: string;
   payer: string;
@@ -44,6 +45,7 @@ type Student = {
   registration_number: string;
   form: string | null;
   stream: string | null;
+  removed_from_register_at?: string | null;
 };
 
 export type BankFeeRow = {
@@ -77,6 +79,7 @@ const identity = (profile: Student | null) => ({
   // Use only the profile actually attached to the payment; never guess from a payer's name.
   registration: profile?.registration_number || "",
   className: formatClass(profile),
+  removedFromRegister: !!profile?.removed_from_register_at,
 });
 
 export function buildBankCollections(fees: BankFeeRow[], inventory: BankInventoryRow[]): BankCollection[] {
