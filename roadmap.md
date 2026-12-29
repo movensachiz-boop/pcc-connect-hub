@@ -15,6 +15,7 @@
 - [x] Test name propagation and verify saving/reloading as a temporary administrator, downloaded PDF text, and 62 live bank learner records.
 
 # Bank transaction list
+- [x] Show a searchable, paged bank lookup list on the Dashboard, with results and linked student profiles; verified live pagination, registration search and profile opening as a temporary administrator; existing admin/developer log permissions retained.
 - [x] Highlight bank lookup activity on student profiles separately from confirmed payments.
 - [x] Automatically restore students with confirmed current-term bank payments, keeping assigned classes and allowing unassigned students; restored N1222X/W6953M, verified register/profile as a temporary administrator, passed rollback-only trigger checks and preserved all 1,852 term snapshots.
 - [x] Show quiet bank-payment popups across staff screens without changing pages or taking focus; test fees, uniforms, duplicate prevention and staff-only subscriptions.

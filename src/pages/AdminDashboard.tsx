@@ -3,6 +3,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import AcademicTermSelect from "@/components/AcademicTermSelect";
 import { loadTermStudents, historicalProfile } from "@/lib/academicHistory";
 import DashboardBankTransactions from "@/components/DashboardBankTransactions";
+import BankLookupList from '@/components/BankLookupList';
 
 import StatCard from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -268,6 +269,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
+          <BankLookupList />
           <div id="bank-transactions" className="scroll-mt-24">
             <DashboardBankTransactions />
           </div>
