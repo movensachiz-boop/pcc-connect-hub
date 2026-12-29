@@ -1894,6 +1894,16 @@ export type Database = {
       }
     }
     Functions: {
+      bank_registration_eligible: {
+        Args: {
+          _amount: number
+          _bank_origin: boolean
+          _current_term: string
+          _payment_term: string
+          _status: string
+        }
+        Returns: boolean
+      }
       capture_term_students: { Args: { _term_id: string }; Returns: undefined }
       fee_summary_before_credit: {
         Args: { _term_id: string }

@@ -16,7 +16,7 @@
 
 # Bank transaction list
 - [x] Highlight bank lookup activity on student profiles separately from confirmed payments.
-- [ ] Automatically restore students with confirmed bank payments, keeping assigned classes and allowing unassigned students; awaiting the school’s payment-period choice.
+- [x] Automatically restore students with confirmed current-term bank payments, keeping assigned classes and allowing unassigned students; restored N1222X/W6953M, verified register/profile as a temporary administrator, passed rollback-only trigger checks and preserved all 1,852 term snapshots.
 - [x] Show quiet bank-payment popups across staff screens without changing pages or taking focus; test fees, uniforms, duplicate prevention and staff-only subscriptions.
 - [x] Allow every cashier to read bank-linked student details and bank uniform/trip payments, recognise their own role, and load all payment pages across terms; verified 173 real bank transactions as a temporary cashier.
 - [x] Show a bank-only transaction list with student names and automatically linked registration numbers.

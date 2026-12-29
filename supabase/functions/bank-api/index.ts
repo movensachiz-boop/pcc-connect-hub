@@ -173,8 +173,7 @@ Deno.serve(async (req) => {
       const reg = decodeURIComponent(route[1]).trim().toUpperCase();
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id, registration_number, first_name, last_name, form, stream, status, guardian_name, guardian_phone")
-        .is("removed_from_register_at", null)
+        .select("id, registration_number, first_name, last_name, form, stream, status, guardian_name, guardian_phone, removed_from_register_at")
         .ilike("registration_number", reg)
         .maybeSingle();
 
@@ -217,6 +216,7 @@ Deno.serve(async (req) => {
         form: profile.form,
         stream: profile.stream,
         status: profile.status,
+        registration_status: profile.removed_from_register_at ? "removed_from_current_register" : "on_current_register",
         guardian_name: profile.guardian_name,
         guardian_phone: profile.guardian_phone,
         term: term ? { id: term.id, name: term.name, year: term.year, term_number: term.term_number } : null,
@@ -299,7 +299,6 @@ Deno.serve(async (req) => {
 
       const { data: profile } = await supabase
         .from("profiles").select("id, first_name, last_name, form, stream, registration_number")
-        .is("removed_from_register_at", null)
         .ilike("registration_number", reg).maybeSingle();
 
       if (!profile) {
