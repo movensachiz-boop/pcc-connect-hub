@@ -15,6 +15,8 @@
 - [x] Test name propagation and verify saving/reloading as a temporary administrator, downloaded PDF text, and 62 live bank learner records.
 
 # Bank transaction list
+- [x] Highlight bank lookup activity on student profiles separately from confirmed payments.
+- [ ] Automatically restore students with confirmed bank payments; awaiting the school’s class and payment-period choices.
 - [x] Show quiet bank-payment popups across staff screens without changing pages or taking focus; test fees, uniforms, duplicate prevention and staff-only subscriptions.
 - [x] Allow every cashier to read bank-linked student details and bank uniform/trip payments, recognise their own role, and load all payment pages across terms; verified 173 real bank transactions as a temporary cashier.
 - [x] Show a bank-only transaction list with student names and automatically linked registration numbers.

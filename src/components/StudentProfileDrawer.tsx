@@ -12,6 +12,7 @@ import pccLogo from "@/assets/pcc-logo.png";
 import { logActivity } from "@/lib/activityLog";
 import { ProfileView } from "@/pages/StudentProfile";
 import StudentPaymentStatement from '@/components/StudentPaymentStatement';
+import StudentBankLookup from '@/components/StudentBankLookup';
 import { useQueryClient } from "@tanstack/react-query";
 
 const PURPLE = "#7c3aed";
@@ -275,6 +276,7 @@ const StudentProfileDrawer = ({ open, onOpenChange, studentId, archivedStudent, 
               logoUrl={pccLogo}
               nameColor="text-white"
             />
+            {studentId && <StudentBankLookup registration={data.registration_number} />}
             {studentId && <StudentPaymentStatement student={{...data,...feeStudent}} />}
             {studentId && !archivedStudent && <PaymentsPanel studentId={studentId} studentName={fullName} /> }
           </>
