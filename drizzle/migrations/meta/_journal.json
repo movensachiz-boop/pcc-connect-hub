@@ -99,6 +99,34 @@
       "when": 1798362741828,
       "tag": "0013_form1_fee_cap_uniform_allocation",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798527972594,
+      "tag": "0014_next_term_fee_credit",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798528071516,
+      "tag": "0015_credit_ledger_receipt_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798528126371,
+      "tag": "0016_school_fee_credit_threshold",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798528144904,
+      "tag": "0017_preserve_excluded_form_credits",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,7 @@ const StudentDashboard = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [termFees, setTermFees] = useState(0);
   const [totalPaid, setTotalPaid] = useState(0);
+  const [nextTermCredit, setNextTermCredit] = useState(0);
   const [allocatedHistory, setAllocatedHistory] = useState<HistoryPayment[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
 
@@ -96,12 +97,15 @@ const StudentDashboard = () => {
           .reduce((sum: number, p: any) => sum + Number(p.amount), 0);
         setTotalPaid(prof.form === '1' ? Math.min(paid,345) : paid);
       }
-      if (prof.form === '1') {
+      if (curTerm?.id) {
         const {data: summary, error} = await supabase.rpc('get_student_fee_summary', {_term_id: curTerm?.id}).eq('profile_id',prof.id).single();
         if (error) throw error;
         setTermFees(Number(summary.total_fees));
         setTotalPaid(Number(summary.total_paid));
-        setAllocatedHistory(await loadStudentPaymentHistory(prof.id,prof.form));
+        const {data: credit, error: creditError} = await supabase.rpc('get_student_fee_credit', {_term_id: curTerm.id}).eq('profile_id',prof.id).maybeSingle();
+        if (creditError) throw creditError;
+        setNextTermCredit(Number(credit?.next_term_credit || 0));
+        if (prof.form === '1') setAllocatedHistory(await loadStudentPaymentHistory(prof.id,prof.form));
       }
     };
     load();
@@ -133,6 +137,8 @@ const StudentDashboard = () => {
           <StatCard title="Outstanding" value={`$${outstanding}`} icon={AlertTriangle} variant="warning" />
           <StatCard title="Notices" value="3" icon={Bell} variant="accent" />
         </div>
+
+        <p className="rounded-lg border bg-primary/5 p-3">Next-term fees credit: <strong>${nextTermCredit.toFixed(2)}</strong> · Paid and outstanding include credit applied to this term.</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2 shadow-card">

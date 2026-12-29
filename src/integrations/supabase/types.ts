@@ -1895,7 +1895,25 @@ export type Database = {
     }
     Functions: {
       capture_term_students: { Args: { _term_id: string }; Returns: undefined }
+      fee_summary_before_credit: {
+        Args: { _term_id: string }
+        Returns: {
+          balance: number
+          payment_status: string
+          profile_id: string
+          total_fees: number
+          total_paid: number
+        }[]
+      }
       get_current_term_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_student_fee_credit: {
+        Args: { _term_id: string }
+        Returns: {
+          credit_applied: number
+          next_term_credit: number
+          profile_id: string
+        }[]
+      }
       get_student_fee_summary:
         | {
             Args: Record<PropertyKey, never>

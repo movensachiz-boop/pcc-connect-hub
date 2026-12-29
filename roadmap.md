@@ -34,3 +34,7 @@
 
 # Form 1 payment allocation
 - [x] Cap current-term fees at $345 and allocate excess to uniforms in summaries, class lists, register and history; preserve receipts and past terms; allocation and class-list tests pass.
+
+# Next-term fee credits
+- [x] Carry excess fees for Forms 2/3/4/6 to the next term, preserving Forms 1/5, receipts and archived records.
+- [x] Show next-term credit in class lists and student totals; verify allocation and bank registration coverage.

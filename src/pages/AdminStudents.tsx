@@ -13,6 +13,7 @@ import { Search, UserPlus, KeyRound, Loader2, Camera, Upload, X, Check, Send, Cr
 import AcademicTermSelect from "@/components/AcademicTermSelect";
 import BulkStudentInvoices from "@/components/BulkStudentInvoices";
 import { useQuery } from '@tanstack/react-query';
+import { loadFeeCredits } from '@/lib/feeCredit';
 import { form1PaymentAllocation } from '@/lib/form1PaymentAllocation';
 import { loadStudentSales, loadTermFeeCollections, buildPaymentHistory, paidFor } from '@/lib/studentPaymentHistory';
 import StudentProfileDrawer from "@/components/StudentProfileDrawer";
@@ -69,6 +70,7 @@ const AdminStudents = () => {
   const [studentTermId, setStudentTermId] = useState<string>("");
   const selectedStudentTerm = terms.find(t => t.id === studentTermId);
   const historical = !!selectedStudentTerm && !selectedStudentTerm.is_current;
+  const feeCredits = useQuery({ queryKey: ['register-fee-credits', studentTermId], queryFn: () => loadFeeCredits(studentTermId), enabled: !!studentTermId && !historical });
   const uniformPayments = useQuery({
     queryKey: ['register-uniform-payments', studentTermId, students.map(s => `${s.id}:${s.form}`).join(',')],
     queryFn: async () => {
@@ -1002,6 +1004,7 @@ const AdminStudents = () => {
                       </TableCell>
                       <TableCell>
                         <div className="rounded-lg bg-primary/5 p-2 text-xs space-y-1 min-w-32">
+                          {!historical && <span className="block font-semibold">Next-term credit: {feeCredits.isError ? 'Unavailable' : feeCredits.isLoading ? 'Loading…' : `$${Number(feeCredits.data?.get(s.id)?.next_term_credit || 0).toFixed(2)}`}</span>}
                           <span className="block font-medium">Fees: ${Number(s.total_fees).toFixed(2)}</span>
                           <span className="block font-semibold text-success">Paid: ${Number(s.total_paid).toFixed(2)}</span>
                           <span className="block text-destructive">Outstanding: ${Math.max(0, Number(s.total_fees) - Number(s.total_paid)).toFixed(2)}</span>
